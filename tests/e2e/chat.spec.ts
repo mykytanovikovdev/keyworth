@@ -425,6 +425,38 @@ test("keeps the chat through a lock, and goes on without the old figures @chromi
   await expect(chatLinks(page)).toHaveCount(1);
 });
 
+test("says when a kept question has no answer, and asks it again @chromium-only", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await openApp(page, context, baseURL);
+  await stubModel(page, [
+    { hold: true },
+    { stream: answerStream("Bitcoin moved the most.") },
+  ]);
+  await openChat(page);
+  // Left while the answer was on its way: the question is kept, no answer.
+  await ask(page, "Which coin moved the most this week?");
+  await expect(chatLinks(page)).toHaveText([
+    "Which coin moved the most this week?",
+  ]);
+  await page.getByRole("link", { name: "New chat" }).click();
+  await chatLinks(page).first().click();
+
+  await expect(
+    page.getByText("No answer came to this question."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Ask again" }).click();
+  await expect(page.getByText("Bitcoin moved the most.")).toBeVisible();
+  await expect(page.getByText("No answer came to this question.")).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("main").getByText("Which coin moved the most this week?"),
+  ).toHaveCount(1);
+});
+
 test("deletes a chat with Undo, and all of them in Settings @chromium-only", async ({
   page,
   context,

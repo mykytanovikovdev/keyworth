@@ -1,3 +1,5 @@
+import { OPERATIONS } from "../metrics/arithmetic.ts";
+import { currencyCodeSchema } from "./currencies.ts";
 import { cryptoAssetIdSchema, daySchema } from "./market.ts";
 import { z } from "./zod.ts";
 
@@ -77,7 +79,7 @@ export const CHAT_TOOLS = {
   },
   calc_portfolio_metrics: {
     description:
-      "The portfolio's change over a period, its largest drop (drawdown), its volatility (annualized), and each held coin's share and the change of its market price over the period.",
+      "The portfolio's change over a period, its largest drop (drawdown), its volatility (annualized), and each held coin's share and the change of its market price over the period. Risk flags, each with its figure, Keyworth's mark and a sentence: one coin above 50% of the portfolio, a coin held 30% or more below its cost, a fall of 30% or more from a peak over the period. The share held in stablecoins.",
     inputSchema: z.object({ period }),
   },
   compare_assets: {
@@ -86,6 +88,115 @@ export const CHAT_TOOLS = {
     inputSchema: z.object({
       assetIds: z.array(assetId).min(2).max(5),
       period,
+    }),
+  },
+  get_coin_result: {
+    description:
+      "What one coin brought the user, all its trades counted, held or sold off entirely: result, the whole gain or loss as a share of all the money put into it (every purchase with its fee), split into realized (sold), unrealized (still held) and income; the days of the first and last trade, and how many buys and sells. get_portfolio lists only coins held now: use this for a coin sold off, or for what a coin brought in all.",
+    inputSchema: z.object({ assetId, includeAmounts }),
+  },
+  plan_rebalance: {
+    description:
+      "The trades that bring the portfolio to shares the user asked for, such as 50/50 Bitcoin and Ethereum, or Bitcoin at most 50%. Coins not named share what is left in their current proportions, or it all goes into restInto; when the named shares add up to 1, the coins not named are sold. What is sold pays for what is bought: the total stays the same. Each coin: its share now and after, and the trade, as a share of the portfolio and of the coin's own holding. Only for a target the user set: never propose one.",
+    inputSchema: z.object({
+      targets: z
+        .array(
+          z.object({
+            assetId,
+            share: z
+              .number()
+              .min(0)
+              .max(1)
+              .describe("Of the portfolio: 0.5 is 50%."),
+            bound: z
+              .enum(["exactly", "at_most", "at_least"])
+              .optional()
+              .describe("exactly unless the user said at most or at least."),
+          }),
+        )
+        .min(1)
+        .max(10),
+      restInto: assetId
+        .optional()
+        .describe(
+          'Only a coin the user named for it: the coin that takes what the targets leave, the other coins keeping their shares. "Bitcoin at most 50%, what I sell into USDC" is a target for Bitcoin and restInto USDC, not a target for USDC.',
+        ),
+      includeAmounts,
+    }),
+  },
+  simulate: {
+    description:
+      "A what-if the user asks about, on today's portfolio: coins' prices moving (change -0.3 is a 30% fall), part of a holding sold (part 0.5 is half), a coin bought for an amount the user gave in the base currency. Returns the portfolio's change in value, split into what the prices did and the money taken out or put in, and each coin's share before and after. Prices move first, then the sales, then the purchases. It is the user's scenario worked out, not a forecast.",
+    inputSchema: z.object({
+      prices: z
+        .array(
+          z.object({
+            assetId,
+            change: z
+              .number()
+              .min(-1)
+              .max(100)
+              .describe("-0.3 is a 30% fall, 0.5 a 50% rise."),
+          }),
+        )
+        .max(10)
+        .optional(),
+      sales: z
+        .array(
+          z.object({
+            assetId,
+            part: z
+              .number()
+              .gt(0)
+              .max(1)
+              .describe("Of the holding: 0.5 is half, 1 all of it."),
+            into: assetId
+              .optional()
+              .describe(
+                "Only a coin the user named: what the sale buys. Without it the money leaves the portfolio.",
+              ),
+          }),
+        )
+        .max(10)
+        .optional(),
+      purchases: z
+        .array(
+          z.object({
+            assetId,
+            amount: z
+              .number()
+              .gt(0)
+              .describe("In the base currency, as the user gave it."),
+          }),
+        )
+        .max(10)
+        .optional(),
+      includeAmounts,
+    }),
+  },
+  convert_currency: {
+    description:
+      "A figure already in this conversation, from a tool's result or the user's message, in another currency, at the latest daily rate (central banks): a price, a value, a total. Tools give money in the user's base currency; this is the way to any other.",
+    inputSchema: z.object({
+      amount: z.number().describe("The figure as it was given."),
+      from: currencyCodeSchema.describe(
+        "Its currency, an ISO code such as USD: the tool result's currency field.",
+      ),
+      to: currencyCodeSchema.describe("An ISO code, such as EUR or GEL."),
+    }),
+  },
+  calculate: {
+    description:
+      "Compute with figures already in this conversation, from a tool's result or the user's message: difference (a − b), ratio (a ÷ b, how many times a is b), percent_change (from a to b, in percent: how much more or less b is than a, and how many times a it is), sum (such as two coins' shares together). Call it for every number you would otherwise work out yourself. Give the figures as the tools gave them: a share of 0.6593 as 0.6593.",
+    inputSchema: z.object({
+      operation: z.enum(OPERATIONS),
+      numbers: z
+        .array(z.number())
+        .min(2)
+        .max(10)
+        .describe(
+          "[a, b] for difference, ratio and percent_change; two or more for sum.",
+        ),
     }),
   },
 } as const;

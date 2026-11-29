@@ -27,10 +27,6 @@ export const CHAT_MODEL = Object.freeze({
   temperature: 0,
 });
 
-/** Where the model answers: the account's OpenAI-compatible chat endpoint. */
-export const completionsUrl = (env: Env) =>
-  `https://api.cloudflare.com/client/v4/accounts/${env.WORKERS_AI_ACCOUNT_ID}/ai/v1/chat/completions`;
-
 /**
  * The most a step can cost when it ended before Workers AI said what it used
  * (the user stopped it, the connection dropped): a token for every byte of

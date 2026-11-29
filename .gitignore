@@ -33,3 +33,6 @@ design/screenshots/
 *.log
 .vscode/
 .idea/
+
+# Eval runs: full answers on made-up data, compared by hand (tests/evals/README.md)
+tests/evals/runs/

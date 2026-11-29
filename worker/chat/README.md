@@ -46,12 +46,13 @@ with the result. Each request is one step.
 
 | File          | Role                                                                                                    |
 | ------------- | ------------------------------------------------------------------------------------------------------- |
-| `route.ts`    | The route: checks, admission, the model's request, the stream back, the cost after it                   |
-| `model.ts`    | The model, its endpoint, the longest step, thinking off, temperature 0, the price for an uncounted step |
+| `route.ts`    | The route: checks, admission, the stream back, the cost after it                                        |
+| `request.ts`  | The model's request for one step: model, prompt, tools, limits, the language line; the eval set uses it |
+| `model.ts`    | The model, the longest step, thinking off, temperature 0, the price for an uncounted step               |
 | `tools.ts`    | The tools' definitions for the model (built once), and the check of past tool calls                     |
 | `budget.ts`   | The user's rate and the day's budget in one statement; adding a step's cost                             |
 | `usage.ts`    | A step's neurons, from the last kilobytes of the stream                                                 |
-| `prompt.ts`   | The system prompt, version 0.2: scope (portfolio and markets only), rules                               |
+| `prompt.ts`   | The system prompt, version 0.2.4: scope, rules, the tools that compute for it                           |
 | `language.ts` | The latest question's language, for the request's last line                                             |
 
 ## Why this way
@@ -114,7 +115,7 @@ with the result. Each request is one step.
   same streams: `tests/unit/chat/`.
 - To call the real model by hand, copy a Workers AI token and use it as
   `$(pbpaste)` in `curl`; never put it in a file.
-- Changing the model: `model.ts` (id, endpoint, longest step, extras such as
+- Changing the model: `model.ts` (id, longest step, extras such as
   thinking) and the budget's numbers in `budget.ts`; record new streams for
   `tests/support/workers-ai.ts` and check the browser's client still reads them.
 

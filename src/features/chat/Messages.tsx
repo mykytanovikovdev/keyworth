@@ -134,6 +134,25 @@ export function StoppedNote() {
   return <p className="text-xs text-fg-muted">You stopped this answer.</p>;
 }
 
+/**
+ * Under a kept question with no answer after it: the page was left while it
+ * came, or it broke off in a tab that is gone. Nothing else would show.
+ */
+export function NoAnswer({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <p className="text-xs text-fg-muted">No answer came to this question.</p>
+      <Button
+        size="sm"
+        icon={<RotateCcw aria-hidden="true" />}
+        onPress={onRetry}
+      >
+        Ask again
+      </Button>
+    </div>
+  );
+}
+
 /** Under an answer that broke off: why, and a way to ask again. */
 export function AnswerFailed({
   reason,

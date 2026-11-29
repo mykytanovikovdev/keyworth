@@ -88,5 +88,53 @@ export function stepWords(name: ChatToolName, input: PartialInput): ToolStep {
         "Comparing the coins",
         "Change, volatility, the largest drop and correlation. Nothing about your portfolio.",
       );
+    case "get_coin_result":
+      return asked(input, "includeAmounts")
+        ? words(
+            "Looked at a coin's result, with amounts",
+            "Looking at a coin's result",
+            "Amounts included, as you asked.",
+          )
+        : words(
+            "Looked at a coin's result",
+            "Looking at a coin's result",
+            "Shares of what you put in, and the days of the trades. Amounts stayed on this device.",
+          );
+    case "plan_rebalance":
+      return asked(input, "includeAmounts")
+        ? words(
+            "Worked out the trades to your target, with amounts",
+            "Working out the trades to your target",
+            "Amounts included, as you asked.",
+          )
+        : words(
+            "Worked out the trades to your target",
+            "Working out the trades to your target",
+            "Shares of the portfolio. Amounts stayed on this device.",
+          );
+    case "simulate":
+      return asked(input, "includeAmounts")
+        ? words(
+            "Worked out your what-if, with amounts",
+            "Working out your what-if",
+            "Amounts included, as you asked.",
+          )
+        : words(
+            "Worked out your what-if",
+            "Working out your what-if",
+            "Shares and changes. Amounts stayed on this device.",
+          );
+    case "convert_currency":
+      return words(
+        "Converted a currency",
+        "Converting a currency",
+        "Today's exchange rate, on a figure already in this chat. Nothing new about your portfolio.",
+      );
+    case "calculate":
+      return words(
+        "Did the arithmetic",
+        "Doing the arithmetic",
+        "Computed on this device from figures already in this chat. Nothing new about your portfolio.",
+      );
   }
 }

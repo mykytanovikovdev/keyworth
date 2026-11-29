@@ -14,17 +14,15 @@ details.
 |                                         |                   | the same, with the local test database                 | Sign-in pages, sign-out, account deletion                                   |
 |                                         |                   | the same                                               | Encryption flows with real Argon2id, transactions, CSV, portfolio, chat     |
 | [`visual/`](visual/README.md)           | Playwright        | Chromium in the Playwright Docker image                | Screenshots of `/design`, sign-in, settings, deletion                       |
+| [`evals/`](evals/README.md)             | Node, by hand     | the real chat model, the app's own agent and tools     | What the assistant answers, by the capability map; not in CI                |
 
 Planned, each arriving with the code it tests:
 
 - `e2e/` grows with recording a trade through the chat (phase 7).
 - `visual/` grows with the app's screens as they are built.
-- `evals/` — a question set run manually against the real model; results are
-  saved for comparison when the prompt changes.
-
-The chat's agent has no folder of its own: its tools are in `unit/chat/`, the
-server's side in `integration/chat.test.ts`, and the whole loop in
-`e2e/chat.spec.ts`, with the model answered by the test.
+  The chat's agent has no folder of its own: its tools are in `unit/chat/`, the
+  server's side in `integration/chat.test.ts`, and the whole loop in
+  `e2e/chat.spec.ts`, with the model answered by the test.
 
 Not covered on purpose: third-party services (Google, the chat's model, market
 sources) are never called from automated tests; the Worker tests have no network at all. Encryption tests are mandatory and run in CI

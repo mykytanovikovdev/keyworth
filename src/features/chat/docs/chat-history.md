@@ -24,7 +24,11 @@ A chat is two records, each its own envelope:
 
 1. **A question** is saved before it is answered, the answer when it ends, also
    when stopped or failed (`conversation.ts`, `chat-saver.ts`). Saves of one
-   chat run one after another; a newer one replaces those still waiting.
+   chat run one after another; a newer one replaces those still waiting. A
+   question left without an answer (the page was left while it came) is read
+   back with "No answer came to this question." and Ask again, which asks it
+   once more (`NoAnswer` in `Messages.tsx`): whether it was stopped or refused
+   is known only in the tab it happened in.
 2. **A new chat** is created with both records in one `POST /api/vault/batch`,
    all or none, with ids chosen once: if the answer is lost, the second try
    finds them taken and goes on instead of creating a second chat. The title is
@@ -120,4 +124,4 @@ returned. A new tool needs nothing here: its
 calls are kept by name and input, and dropped when read if the input no longer
 fits. Never change a shape in place: an older chat must still open.
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-11-29

@@ -4,19 +4,16 @@ import {
   DirectChatTransport,
   generateId,
   type InferUITools,
-  isStepCount,
-  ToolLoopAgent,
   type UIMessage,
 } from "ai";
-import { CHAT_LIMITS } from "../../../shared/schemas/chat.ts";
 import type { SavedMessage } from "../../../shared/schemas/chat-history.ts";
+import { chatAgent } from "./agent.ts";
 import type { ChatData } from "./chat-data.ts";
 import { asksForAmounts } from "./amounts.ts";
 import { ChatSaver, type SaveResult } from "./chat-saver.ts";
 import { chatSession } from "./chat-session.ts";
 import type { ChatEntry, VaultAccess } from "./chats.ts";
 import { chatDeletes } from "./deleting.ts";
-import { latestMessages } from "./history.ts";
 import { failureCode } from "./refusals.ts";
 import { fromSaved, questionsOf, toSaved } from "./saved.ts";
 import { type ChatTools, chatTools } from "./tools.ts";
@@ -125,15 +122,10 @@ export function startConversation({
 }: Start): Conversation {
   // Another was open: what it has written so far is kept, the rest is not asked.
   void current?.chat.stop();
-  const agent = new ToolLoopAgent({
+  const agent = chatAgent(
     model,
-    tools: chatTools(load, () => amountsAsked(chat.messages)),
-    stopWhen: isStepCount(CHAT_LIMITS.maxSteps),
-    // A refused or failed call is not asked again on its own: each try spends
-    // the day's budget and the minute's limit.
-    maxRetries: 0,
-    prepareStep: ({ messages }) => ({ messages: latestMessages(messages) }),
-  });
+    chatTools(load, () => amountsAsked(chat.messages)),
+  );
   const before = fromSaved(opened?.messages ?? []);
   const { stopped } = before;
   const saver = new ChatSaver(access, opened);
