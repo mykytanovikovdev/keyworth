@@ -99,7 +99,7 @@ portfolio run through the real tools, against the real model. A script checks
 what can be checked by rule:
 the tools called, the language, amounts sent only when asked, every number
 found in a tool's result or the question, refusals where expected, no verdict
-words, no answer repeated. The results are kept to compare models and prompts.
+words (working out a target the user set is not one), no answer repeated. The results are kept to compare models and prompts.
 
 ## How to change it safely
 

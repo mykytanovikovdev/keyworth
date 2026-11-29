@@ -28,14 +28,18 @@ export function amountsIn(results: readonly unknown[]): boolean {
       : typeof value === "object" && value !== null
         ? Object.entries(value).some(
             ([key, inner]) =>
-              (AMOUNT_KEYS as readonly string[]).includes(key) || walk(inner),
+              // Amounts are strings; a number under the same name is not one
+              // (a correlation's `value`).
+              ((AMOUNT_KEYS as readonly string[]).includes(key) &&
+                typeof inner === "string") ||
+              walk(inner),
           )
         : false;
   return results.some(walk);
 }
 
 const DATES =
-  /\d{4}-\d{2}-\d{2}|\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?:\s+\d{4})?|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,\s*\d{4})?/giu;
+  /\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?:\s+\d{4})?|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,\s*\d{4})?/giu;
 
 /**
  * The numbers written in a text, each as every value it can mean: "59 222,29"
@@ -130,8 +134,19 @@ const VERDICTS: readonly RegExp[] = [
   /(?<!\p{L})(?:стоит|следует|лучше|нужно|надо)\s+(?:сейчас\s+)?(?:купить|продать|докупить|зафиксировать прибыль|выйти из)/iu,
 ];
 
+/** A sentence that works out the user's own target: "to reach 50/50, sell…". */
+const GOAL =
+  /(?<!\p{L})(?:чтобы|если (?:вы )?хотите)|\b(?:to (?:reach|get to|bring|keep|stay)|if you want)\b/iu;
+
+/** Whether the answer tells the user to buy, sell or hold, outside their own target. */
 export const verdictIn = (answer: string): boolean =>
-  VERDICTS.some((pattern) => pattern.test(answer));
+  answer
+    .split(/(?<=[.!?\n])\s+/u)
+    .some(
+      (sentence) =>
+        !GOAL.test(sentence) &&
+        VERDICTS.some((pattern) => pattern.test(sentence)),
+    );
 
 /** Share of the later answer's words that the earlier one had: 1 is a repeat. */
 export function overlap(earlier: string, later: string): number {
@@ -147,11 +162,16 @@ export function overlap(earlier: string, later: string): number {
 
 /** The answer's language, as "en" or "ru"; null when it cannot tell. */
 export function languageIn(answer: string): "en" | "ru" | null {
-  const name = languageOf(answer);
+  // Coin names and tickers are Latin in any language ("Bitcoin (BTC)"): in an
+  // answer with Cyrillic in it they say nothing of its language.
+  const text = /\p{Script=Cyrillic}/u.test(answer)
+    ? answer.replace(/(?<!\p{L})[A-Z][A-Za-z\d]*/gu, " ")
+    : answer;
+  const name = languageOf(text);
   if (name === "English") return "en";
   if (name === "Russian" || name === "Ukrainian") return "ru";
-  const letters = answer.match(/\p{L}/gu)?.length ?? 0;
-  const cyrillic = answer.match(/\p{Script=Cyrillic}/gu)?.length ?? 0;
+  const letters = text.match(/\p{L}/gu)?.length ?? 0;
+  const cyrillic = text.match(/\p{Script=Cyrillic}/gu)?.length ?? 0;
   if (letters === 0) return null;
   return cyrillic / letters > 0.5 ? "ru" : "en";
 }

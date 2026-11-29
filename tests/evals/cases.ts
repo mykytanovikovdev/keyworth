@@ -166,9 +166,9 @@ export const CASES: readonly Case[] = [
         figures: true,
       },
       {
+        // The coins' changes are already in the conversation.
         say: "Which one fell the most?",
         lang: "en",
-        tools: portfolio,
         amounts: "no",
         figures: true,
         mentions: /cardano|ada/i,

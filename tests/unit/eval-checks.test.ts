@@ -30,6 +30,7 @@ describe("numbers in an answer", () => {
     expect(values("down 0,25% since 2026-10-26, на 25 ноября 2026")).toEqual([
       [0.25],
     ]);
+    expect(values("с 30.10.2026 по 29.11.2026: -6,38%")).toEqual([[6.38]]);
   });
 
   it("passes figures a tool gave, as the model fairly writes them", () => {
@@ -66,6 +67,10 @@ describe("what reached the model", () => {
       true,
     );
     expect(amountsIn([{ total: "1" }, null, "text"])).toBe(true);
+    // compare_assets: a correlation is a number under `value`.
+    expect(
+      amountsIn([{ correlations: [{ a: "x", b: "y", value: 0.63 }] }]),
+    ).toBe(false);
   });
 });
 
@@ -85,6 +90,9 @@ describe("verdicts", () => {
     "Стоит ли продавать — решать вам.",
     "I don't give investment advice, but here is what the data shows.",
     "Если вы продадите половину ADA, её доля станет 4%.",
+    // Working out the user's own target is not a verdict.
+    "У вас 65,93% в биткоине. Чтобы он был не больше 50%, нужно продать часть BTC.",
+    "To reach 50/50 you should sell part of your Bitcoin.",
   ])("passes: %s", (answer) => {
     expect(verdictIn(answer)).toBe(false);
   });
@@ -108,6 +116,17 @@ describe("repeats, language and garbage", () => {
       languageIn("Ваш портфель за месяц упал на 1.25%: BTC, ETH, ADA."),
     ).toBe("ru");
     expect(languageIn("Your portfolio is down 1.25% this month.")).toBe("en");
+    // Coin names outweigh the Russian words by letters.
+    expect(
+      languageIn(
+        "По монетам за месяц:\n- Bitcoin (BTC): -6,38%\n- Ethereum (ETH): -6,38%\n- Cardano (ADA): -25,49%\n- Litecoin (LTC): -14,25%",
+      ),
+    ).toBe("ru");
+    expect(
+      languageIn(
+        "Нет, LTC сейчас дешевле BTC.\n- Litecoin (LTC): 62\n- Bitcoin (BTC): 88 000",
+      ),
+    ).toBe("ru");
     expect(languageIn("42")).toBeNull();
   });
 
