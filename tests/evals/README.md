@@ -100,9 +100,10 @@ its cases in the same branch as the row.
   working out the user's own target taken for a verdict, and a follow-up held
   to a tool it did not need.
 - **A clean answer can still be wrong.** The figures check passes a number a
-  tool gave, not a sum the model made of two of them; and it cannot see wrong
-  reasoning with the right numbers ("sell 15.93% of the portfolio" to bring a
-  65.93% coin to 50%). Read the answers of the rows being worked on.
+  tool gave, not a sum the model made of two of them; and it cannot see an
+  answer that leaves out what its numbers depend on ("sell 15.93% of the
+  portfolio" brings a 65.93% coin to 50% only if the money stays in the
+  portfolio). Read the answers of the rows being worked on.
 - **One run is not a measure.** The development model answers differently from
   run to run, even at temperature 0; compare with `--runs 2` or more before
   calling a change better.
