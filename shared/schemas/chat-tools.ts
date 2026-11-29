@@ -1,3 +1,4 @@
+import { OPERATIONS } from "../metrics/arithmetic.ts";
 import { cryptoAssetIdSchema, daySchema } from "./market.ts";
 import { z } from "./zod.ts";
 
@@ -86,6 +87,20 @@ export const CHAT_TOOLS = {
     inputSchema: z.object({
       assetIds: z.array(assetId).min(2).max(5),
       period,
+    }),
+  },
+  calculate: {
+    description:
+      "Compute with figures already in this conversation, from a tool's result or the user's message: difference (a − b), ratio (a ÷ b, how many times a is b), percent_change (from a to b, in percent: how much more or less b is than a, and how many times a it is), sum (such as two coins' shares together). Call it for every number you would otherwise work out yourself. Give the figures as the tools gave them: a share of 0.6593 as 0.6593.",
+    inputSchema: z.object({
+      operation: z.enum(OPERATIONS),
+      numbers: z
+        .array(z.number())
+        .min(2)
+        .max(10)
+        .describe(
+          "[a, b] for difference, ratio and percent_change; two or more for sum.",
+        ),
     }),
   },
 } as const;

@@ -1,4 +1,5 @@
 import { tool } from "ai";
+import { arithmetic, decimalOf } from "../../../shared/metrics/arithmetic.ts";
 import type {
   PricePoint,
   PriceSeries,
@@ -26,6 +27,7 @@ import { firstDaysOf } from "../portfolio/inputs.ts";
 import { type Period, periodStart } from "../portfolio/summary.ts";
 import { searchCoins } from "../transactions/market.ts";
 import type { ChatData } from "./chat-data.ts";
+import { isSeen, numbersSeen } from "./figures.ts";
 
 /*
  * The chat's tools, run in the browser on the decrypted data: thin wrappers
@@ -41,6 +43,7 @@ import type { ChatData } from "./chat-data.ts";
  */
 
 const ONE = decimal("1");
+const HUNDRED = decimal("100");
 
 /** A coin's prices when no transaction of it sets the start: a year back. */
 const COIN_DAYS = 365;
@@ -119,11 +122,14 @@ function coinStart(
   return days[0] ?? yearBack;
 }
 
-/** The tools, reading the data afresh at each call (it is cached). */
 /** In place of the amounts the model asked for and the user did not. */
 export const WITHHELD =
   "Not sent: the user's latest message does not ask for amounts. Answer with shares and changes.";
 
+/** Eight significant digits: more than any figure here is known to. */
+const computed = (value: Decimal) => Number(value.toPrecision(8));
+
+/** The tools, reading the data afresh at each call (it is cached). */
 export function chatTools(
   load: () => Promise<ChatData>,
   /** Whether the latest question asks for amounts. */
@@ -383,6 +389,59 @@ export function chatTools(
           coins,
           correlations,
         };
+      },
+    }),
+
+    calculate: tool({
+      ...CHAT_TOOLS.calculate,
+      execute: ({ operation, numbers }, { messages }) => {
+        // Only figures the conversation holds: an invented one is refused,
+        // not computed into something that looks checked.
+        const seen = numbersSeen(messages);
+        const unseen = numbers.filter((each) => !isSeen(each, seen));
+        if (unseen.length > 0) {
+          return {
+            error: `Not computed: ${unseen.join(", ")} is in no tool result or user message of this conversation. Get it from a tool first.`,
+          };
+        }
+        const result = arithmetic(operation, numbers.map(decimalOf));
+        if (!result.ok) {
+          return {
+            error:
+              result.reason === "zero"
+                ? "Not computed: it would divide by zero."
+                : "Not computed: difference, ratio and percent_change take exactly two numbers.",
+          };
+        }
+        // With a sentence that says what the figure is: the development
+        // model read a 141,835% difference as "141,835 times cheaper".
+        const [a, b] = numbers;
+        switch (operation) {
+          case "difference":
+            return { of: numbers, difference: computed(result.value) };
+          case "ratio": {
+            const ratio = computed(result.value);
+            return {
+              of: numbers,
+              ratio,
+              meaning: `${String(a)} is ${String(ratio)} times ${String(b)}.`,
+            };
+          }
+          case "percent_change": {
+            const percent = toNumber(result.value.times(HUNDRED).round(2));
+            // "How many times" too: the model worked it out of the percentage.
+            const times = computed(result.value.plus(ONE));
+            return {
+              from: a,
+              to: b,
+              percentChange: percent,
+              times,
+              meaning: `${String(b)} is ${String(Math.abs(percent))}% ${percent < 0 ? "less" : "more"} than ${String(a)}: ${String(times)} times as much.`,
+            };
+          }
+          case "sum":
+            return { of: numbers, sum: computed(result.value) };
+        }
       },
     }),
   };

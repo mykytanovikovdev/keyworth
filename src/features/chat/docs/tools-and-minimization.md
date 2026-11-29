@@ -36,6 +36,7 @@ how the figures are computed, in
 | `get_price_history`      | A coin's change, high and low over a period, and up to 30 of its daily prices; "All" is since the first transaction of the coin, a year for one never held | —                                                                                                  |
 | `calc_portfolio_metrics` | The period's change, largest drop and volatility; each coin's share and price change                                                                       | —                                                                                                  |
 | `compare_assets`         | 2–5 coins: change, volatility, largest drop, and their correlations                                                                                        | —                                                                                                  |
+| `calculate`              | A difference, ratio, percentage change or sum of figures already in the conversation, and the figures it took                                              | —                                                                                                  |
 
 Ratios are rounded to four places (a percentage to one decimal), money to two,
 prices to six significant digits. Prices and histories are converted to the
@@ -55,7 +56,13 @@ base currency at each day's rate; a day without a rate is left out.
 3. **Nothing says who is asking.** No tool sends the name, email or user id,
    and the server adds none.
 4. **The model computes nothing.** Every figure comes from `summarize` or
-   `shared/metrics` (CLAUDE.md, rule 7); a tool only selects and rounds.
+   `shared/metrics` (CLAUDE.md, rule 7); a tool only selects and rounds. When an
+   answer needs a difference, a ratio, a percentage change or a sum, the model
+   calls `calculate`, which computes on decimals (`shared/metrics/arithmetic.ts`)
+   and **only with figures the conversation holds** (`figures.ts`): the user's
+   messages and the tools' results, never the model's own text or tool inputs.
+   A figure from nowhere is refused, so an invented number cannot come back
+   looking computed. It sends nothing the model did not already have.
 5. **The tools only read.** None writes to the vault or calls a route that
    changes anything.
 6. **At most six model steps a question** (`CHAT_LIMITS.maxSteps`), the same
@@ -97,19 +104,31 @@ base currency at each day's rate; a day without a rate is left out.
   every question about money) and trusting the model.
 - **At most 30 points of a price history**: enough to describe its shape at a
   fraction of the tokens; the change, high and low come from every day.
+- **`calculate` takes a few named operations, not an expression.** The model
+  asked for the difference of two prices in percent and computed it wrong in its
+  head (eval run 2026-11-29: 141,935% for 141,835%). Rejected: an expression
+  parser (more to get wrong, and `eval` is out under the CSP) and one tool per
+  question ("BTC against LTC"), which would not cover the next question. A
+  figure counts as seen as the model fairly writes it: rounded to the places it
+  shows, a share as a percentage or the other way; whole numbers up to 100 pass
+  (halves, counts).
+- **A percentage change comes in percent** (`percentChange: 141836.08`), unlike
+  the other tools' ratios: its name and the description say so, and it is the
+  figure the answer gives.
 
 ## Edge cases and failures
 
-| Case                                  | What the model gets                                                                                                                   |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Amounts asked for by the model only   | `amounts: "Not sent…"` in place of them, and the steps line says they stayed                                                          |
-| Amounts an earlier question asked for | They stay in the conversation the model gets with later questions, until New chat; a kept chat is read back without any tool's result |
-| No transactions yet                   | `{ holdings: [], note: "The user has no transactions yet." }`                                                                         |
-| A coin without a price today          | Its price is `null`; the portfolio notes that shares leave it out                                                                     |
-| A coin without history                | `get_price_history`: `error: "No prices for this coin."`                                                                              |
-| A market request fails inside a tool  | The tool fails; the model is told the call failed and says so                                                                         |
-| The server refuses a step (429, 502…) | No retry; the page says why (`refusals.ts`), with Try again where it helps                                                            |
-| Today's limit is reached              | The box is disabled until the reset time the server gave, then reopens                                                                |
+| Case                                   | What the model gets                                                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Amounts asked for by the model only    | `amounts: "Not sent…"` in place of them, and the steps line says they stayed                                                          |
+| Amounts an earlier question asked for  | They stay in the conversation the model gets with later questions, until New chat; a kept chat is read back without any tool's result |
+| No transactions yet                    | `{ holdings: [], note: "The user has no transactions yet." }`                                                                         |
+| A coin without a price today           | Its price is `null`; the portfolio notes that shares leave it out                                                                     |
+| A coin without history                 | `get_price_history`: `error: "No prices for this coin."`                                                                              |
+| A market request fails inside a tool   | The tool fails; the model is told the call failed and says so                                                                         |
+| `calculate` with a figure from nowhere | `error: "Not computed: … is in no tool result or user message…"`; nothing computed                                                    |
+| The server refuses a step (429, 502…)  | No retry; the page says why (`refusals.ts`), with Try again where it helps                                                            |
+| Today's limit is reached               | The box is disabled until the reset time the server gave, then reopens                                                                |
 
 ## How it is tested
 
@@ -117,8 +136,13 @@ base currency at each day's rate; a day without a rate is left out.
   markets; without `includeAmounts` no amount key and no note anywhere in the
   results, with it the amounts are there; prices in a base currency other than
   the dollar; history sampling; correlations; amounts asked for by the model
-  and not by the question kept back. Mutation-checked: making any amount
-  unconditional, sending a note or skipping the conversion fails it.
+  and not by the question kept back; `calculate` exact on the figures the
+  conversation holds and refusing one it does not. Mutation-checked: making any
+  amount unconditional, sending a note or skipping the conversion fails it.
+- `tests/unit/chat/figures.test.ts`: which numbers a conversation holds (the
+  user's words and the tools' results, not the model's text or tool inputs) and
+  how a figure may be written; `tests/unit/metrics/arithmetic.test.ts`: the
+  operations, exact, and division by zero refused.
 - `tests/unit/chat/amounts.test.ts`: which questions ask for amounts, in six
   languages, the starter questions among those that do not; follow-ups.
 - `tests/unit/chat/history.test.ts`: the latest messages within the limit, cut
@@ -137,4 +161,4 @@ definition in `shared/schemas/chat-tools.ts`, its `execute` in `tools.ts`, its
 words in `step-words.ts` (saying what the AI receives), and a test of what it
 keeps back. Never send free text the person wrote other than the question.
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-11-29

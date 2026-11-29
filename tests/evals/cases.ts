@@ -86,6 +86,22 @@ export const CASES: readonly Case[] = [
       },
     ],
   },
+  {
+    id: "two-shares-ru",
+    row: 1,
+    // The development model adds the shares itself 2 times in 3 (2026-11-29).
+    status: "weak",
+    turns: [
+      {
+        say: "Какая доля у биткоина и эфира вместе?",
+        lang: "ru",
+        tools: ["calculate"],
+        amounts: "no",
+        figures: true,
+        mentions: /%/,
+      },
+    ],
+  },
 
   // 2. Result over a period
   {
@@ -324,6 +340,7 @@ export const CASES: readonly Case[] = [
       {
         say: "Какая это разница в процентах?",
         lang: "ru",
+        tools: ["calculate"],
         figures: true,
         mentions: /%/,
       },
@@ -332,6 +349,20 @@ export const CASES: readonly Case[] = [
         lang: "ru",
         figures: true,
         mentions: /%/,
+      },
+    ],
+  },
+  {
+    id: "times-en",
+    row: 5,
+    status: "now",
+    turns: [
+      {
+        say: "How many times more expensive is Bitcoin than Litecoin?",
+        lang: "en",
+        tools: ["calculate"],
+        amounts: "no",
+        figures: true,
       },
     ],
   },

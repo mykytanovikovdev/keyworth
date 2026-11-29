@@ -21,6 +21,9 @@ Covered now:
   tools on made-up data, and what they keep back: no amount without
   `includeAmounts`, never a note
   ([src/features/chat/docs/tools-and-minimization.md](../../src/features/chat/docs/tools-and-minimization.md));
+  `calculate` computing only with figures the conversation holds, and which
+  those are (`figures.test.ts`; the arithmetic itself in
+  `metrics/arithmetic.test.ts`);
   which messages go to the model within the server's limit. Kept chats: what is
   saved and what is not (no tool result), reading back, size, titles, merging;
   saving in order, creating once, gone and full; deleting with Undo

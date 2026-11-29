@@ -1,3 +1,4 @@
+import type { ModelMessage } from "ai";
 import { describe, expect, it } from "vitest";
 import type { PriceSeries } from "../../../shared/metrics/history.ts";
 import {
@@ -112,11 +113,13 @@ async function run<INPUT, OUTPUT>(
       ) => OUTPUT | PromiseLike<OUTPUT> | AsyncIterable<OUTPUT>)
     | undefined,
   input: INPUT,
+  /** What the model was sent before this call. */
+  messages: ModelMessage[] = [],
 ): Promise<OUTPUT> {
   if (!execute) throw new Error("The tool cannot run in the browser.");
   const result = await execute(input, {
     toolCallId: "call-1",
-    messages: [],
+    messages,
   } as never);
   if (result && typeof result === "object" && Symbol.asyncIterator in result) {
     throw new Error("A streamed result was not expected.");
@@ -450,6 +453,94 @@ describe("calc_portfolio_metrics", () => {
   });
 });
 
+describe("calculate", () => {
+  // As the model would have them: a question, then today's prices.
+  const conversation: ModelMessage[] = [
+    {
+      role: "user",
+      content: "Is LTC more expensive than BTC? By how much in %?",
+    },
+    {
+      role: "assistant",
+      content: [
+        {
+          type: "tool-call",
+          toolCallId: "call-0",
+          toolName: "get_prices",
+          // The model's own input is not a source of figures.
+          input: { assetIds: ["crypto:litecoin"], guess: 123.45 },
+        },
+      ],
+    },
+    {
+      role: "tool",
+      content: [
+        {
+          type: "tool-result",
+          toolCallId: "call-0",
+          toolName: "get_prices",
+          output: {
+            type: "json",
+            value: {
+              prices: [
+                { symbol: "LTC", price: "62" },
+                { symbol: "BTC", price: "88000.37" },
+              ],
+              share: 0.6593,
+            },
+          },
+        },
+      ],
+    },
+  ];
+  const calculate = (
+    operation: "difference" | "ratio" | "percent_change" | "sum",
+    numbers: number[],
+  ) => run(tools.calculate.execute, { operation, numbers }, conversation);
+
+  it("computes exactly with the figures the conversation holds", async () => {
+    expect(await calculate("percent_change", [62, 88000.37])).toEqual({
+      from: 62,
+      to: 88000.37,
+      percentChange: 141836.08,
+      times: 1419.3608,
+      meaning: "88000.37 is 141836.08% more than 62: 1419.3608 times as much.",
+    });
+    expect(await calculate("percent_change", [88000.37, 62])).toMatchObject({
+      percentChange: -99.93,
+      meaning: "62 is 99.93% less than 88000.37: 0.00070454249 times as much.",
+    });
+    expect(await calculate("ratio", [88000.37, 62])).toEqual({
+      of: [88000.37, 62],
+      ratio: 1419.3608,
+      meaning: "88000.37 is 1419.3608 times 62.",
+    });
+    expect(await calculate("difference", [88000.37, 62])).toEqual({
+      of: [88000.37, 62],
+      difference: 87938.37,
+    });
+    // A share given as a percentage, and a whole number to divide by.
+    expect(await calculate("sum", [65.93, 2])).toEqual({
+      of: [65.93, 2],
+      sum: 67.93,
+    });
+  });
+
+  it("refuses a figure no tool and no question gave", async () => {
+    expect(await calculate("difference", [88000.37, 123.45])).toEqual({
+      error:
+        "Not computed: 123.45 is in no tool result or user message of this conversation. Get it from a tool first.",
+    });
+    expect(await calculate("ratio", [62, 0])).toEqual({
+      error: "Not computed: it would divide by zero.",
+    });
+    expect(await calculate("difference", [62, 88000.37, 2])).toEqual({
+      error:
+        "Not computed: difference, ratio and percent_change take exactly two numbers.",
+    });
+  });
+});
+
 describe("the steps line", () => {
   it("says the amounts stayed on the device unless asked for", () => {
     expect(stepWords("get_portfolio", { period: "1M" }).detail).toBe(
@@ -463,6 +554,9 @@ describe("the steps line", () => {
     );
     expect(stepWords("calc_portfolio_metrics", { period: "1W" }).label).toBe(
       "Calculated the week",
+    );
+    expect(stepWords("calculate", { operation: "sum" }).detail).toMatch(
+      /figures already in this chat/,
     );
   });
 });

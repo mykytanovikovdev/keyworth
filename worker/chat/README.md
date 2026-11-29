@@ -52,7 +52,7 @@ with the result. Each request is one step.
 | `tools.ts`    | The tools' definitions for the model (built once), and the check of past tool calls                     |
 | `budget.ts`   | The user's rate and the day's budget in one statement; adding a step's cost                             |
 | `usage.ts`    | A step's neurons, from the last kilobytes of the stream                                                 |
-| `prompt.ts`   | The system prompt, version 0.2: scope (portfolio and markets only), rules                               |
+| `prompt.ts`   | The system prompt, version 0.2.1: scope (portfolio and markets only), rules, arithmetic by `calculate`  |
 | `language.ts` | The latest question's language, for the request's last line                                             |
 
 ## Why this way

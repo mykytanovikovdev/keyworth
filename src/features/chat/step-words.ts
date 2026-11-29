@@ -88,5 +88,11 @@ export function stepWords(name: ChatToolName, input: PartialInput): ToolStep {
         "Comparing the coins",
         "Change, volatility, the largest drop and correlation. Nothing about your portfolio.",
       );
+    case "calculate":
+      return words(
+        "Did the arithmetic",
+        "Doing the arithmetic",
+        "Computed on this device from figures already in this chat. Nothing new about your portfolio.",
+      );
   }
 }
