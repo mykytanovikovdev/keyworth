@@ -29,7 +29,8 @@ question ─► Chat (@ai-sdk/react) ─► DirectChatTransport ─► ToolLoopA
 | File                         | Role                                                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `ChatPage.tsx`               | `/chat`, a new chat, and `/chat/<id>`, a kept one; Stop, refusals, today's limit, saving notices                          |
-| `conversation.ts`            | The agent (`ToolLoopAgent`, ≤ 6 steps, no retries) and the open conversation, saved as it goes                            |
+| `agent.ts`                   | The agent (`ToolLoopAgent`, ≤ 6 steps, no retries), for the page and the eval set                                         |
+| `conversation.ts`            | The open conversation: the agent on this page's model client, saved as it goes                                            |
 | `chat-session.ts`            | When the conversation starts over (New chat, locking), without loading the AI SDK                                         |
 | `tools.ts`                   | The seven read-only tools, on the data `chat-data.ts` loads; amounts only when the question asks                          |
 | `amounts.ts`                 | Whether a question asks for amounts: the browser decides, not the model                                                   |
@@ -52,7 +53,9 @@ question ─► Chat (@ai-sdk/react) ─► DirectChatTransport ─► ToolLoopA
 | `chat-list.ts`               | `ChatSummary`; `groupChats`: Today, Previous 7 days, Previous 30 days, Older, newest first                                |
 | `DeleteAllChatsDialog.tsx`   | "Delete all chats?": asked once; Undo in the toast afterwards                                                             |
 
-What the tools return, what never leaves the device and how that is tested:
+What kinds of questions it answers, and where its line is (analysis, not
+verdicts): [docs/capabilities.md](docs/capabilities.md). What the tools return,
+what never leaves the device and how that is tested:
 [docs/tools-and-minimization.md](docs/tools-and-minimization.md). What is kept,
 how and what the server learns from it: [docs/chat-history.md](docs/chat-history.md).
 
@@ -147,6 +150,8 @@ and a test that nothing beyond what it promises reaches the model.
 
 ## Related
 
+- [docs/capabilities.md](docs/capabilities.md): the kinds of questions, what
+  each is answered with, and the line between analysis and advice
 - [docs/tools-and-minimization.md](docs/tools-and-minimization.md): what the
   tools send, and what never leaves the device
 - [docs/chat-history.md](docs/chat-history.md): how chats are kept, merged and deleted
