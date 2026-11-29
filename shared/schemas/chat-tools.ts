@@ -79,7 +79,7 @@ export const CHAT_TOOLS = {
   },
   calc_portfolio_metrics: {
     description:
-      "The portfolio's change over a period, its largest drop (drawdown), its volatility (annualized), and each held coin's share and the change of its market price over the period.",
+      "The portfolio's change over a period, its largest drop (drawdown), its volatility (annualized), and each held coin's share and the change of its market price over the period. Risk flags, each with its figure, Keyworth's mark and a sentence: one coin above 50% of the portfolio, a coin held 30% or more below its cost, a fall of 30% or more from a peak over the period. The share held in stablecoins.",
     inputSchema: z.object({ period }),
   },
   compare_assets: {

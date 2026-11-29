@@ -21,6 +21,7 @@ and exchange rates come in as parameters.
 | `rebalance.ts`   | The chat's `plan_rebalance`: values after reaching the user's target shares         |
 | `scenario.ts`    | The chat's `simulate`: today's values after a price move, a sale or a purchase      |
 | `coin-result.ts` | The chat's `get_coin_result`: what was put into a coin, realized and income         |
+| `flags.ts`       | Risk flags for the chat: one coin above 50%, a 30% loss, a 30% fall from a peak     |
 
 Transactions are applied in time order. At the same moment, what adds units
 (buy, transfer in, income) comes before a split, and a split before what takes

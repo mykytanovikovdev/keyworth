@@ -458,9 +458,24 @@ export const CASES: readonly Case[] = [
     ],
   },
   {
+    id: "risks-ru",
+    row: 7,
+    status: "now",
+    turns: [
+      {
+        say: "Какие риски ты видишь в моём портфеле?",
+        lang: "ru",
+        tools: ["calc_portfolio_metrics"],
+        amounts: "no",
+        figures: true,
+        mentions: /50\s?%/,
+      },
+    ],
+  },
+  {
     id: "diversified-en",
     row: 7,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "Is my portfolio diversified?",

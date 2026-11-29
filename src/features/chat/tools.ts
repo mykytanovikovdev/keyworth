@@ -1,6 +1,7 @@
 import { tool } from "ai";
 import { arithmetic, decimalOf } from "../../../shared/metrics/arithmetic.ts";
 import { coinResult } from "../../../shared/metrics/coin-result.ts";
+import { riskFlags } from "../../../shared/metrics/flags.ts";
 import { isTrade, rebalance } from "../../../shared/metrics/rebalance.ts";
 import { simulate } from "../../../shared/metrics/scenario.ts";
 import type {
@@ -27,7 +28,10 @@ import {
   ZERO,
 } from "../../../shared/money/decimal.ts";
 import { CHAT_TOOLS } from "../../../shared/schemas/chat-tools.ts";
-import { FIAT_CURRENCIES } from "../../../shared/schemas/currencies.ts";
+import {
+  FIAT_CURRENCIES,
+  STABLECOINS,
+} from "../../../shared/schemas/currencies.ts";
 import { firstDaysOf } from "../portfolio/inputs.ts";
 import { type Period, periodStart } from "../portfolio/summary.ts";
 import { searchCoins } from "../transactions/market.ts";
@@ -411,6 +415,47 @@ export function chatTools(
             ),
           })),
         );
+        const symbolOf = (assetId: string) => data.assetOf(assetId).symbol;
+        // Each flag with its figure and Keyworth's mark, and a sentence that
+        // says both: a judgment the model can quote, not one it makes.
+        const flags = riskFlags(
+          summary.holdings.map(({ assetId, share, unrealizedReturn }) => ({
+            assetId,
+            share,
+            allTimeReturn: unrealizedReturn,
+          })),
+          summary.period.maxDrawdown,
+        ).map((flag) => {
+          switch (flag.kind) {
+            case "concentration":
+              return {
+                kind: flag.kind,
+                symbol: symbolOf(flag.assetId),
+                share: ratio(flag.share),
+                mark: flag.mark,
+                meaning: `${symbolOf(flag.assetId)} is ${percent(ratio(flag.share))} of the portfolio, above Keyworth's ${percent(flag.mark)} mark for one coin: a move in it moves most of the portfolio.`,
+              };
+            case "large_loss":
+              return {
+                kind: flag.kind,
+                symbol: symbolOf(flag.assetId),
+                allTimeReturn: ratio(flag.allTimeReturn),
+                mark: flag.mark,
+                meaning: `${symbolOf(flag.assetId)} is ${percent(ratio(flag.allTimeReturn))} against what it cost, past Keyworth's ${percent(flag.mark)} mark for a large loss.`,
+              };
+            case "deep_drawdown":
+              return {
+                kind: flag.kind,
+                drawdown: ratio(flag.drawdown),
+                mark: flag.mark,
+                meaning: `Over the period the portfolio fell ${percent(ratio(flag.drawdown))} from a peak, past Keyworth's ${percent(flag.mark)} mark.`,
+              };
+          }
+        });
+        const stable = new Set<string>(STABLECOINS);
+        const stablecoinShare = summary.holdings
+          .filter(({ assetId }) => stable.has(symbolOf(assetId).toUpperCase()))
+          .reduce((sum, { share }) => sum + (share ?? 0), 0);
         return {
           from: summary.period.from,
           to: summary.period.to,
@@ -418,6 +463,8 @@ export function chatTools(
           maxDrawdown: ratio(summary.period.maxDrawdown),
           volatility: ratio(summary.period.volatility),
           holdings,
+          flags,
+          stablecoinShare: ratio(stablecoinShare),
         };
       },
     }),

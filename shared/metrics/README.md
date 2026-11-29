@@ -28,6 +28,7 @@ calculation of this folder.
 | `rebalance.ts`   | The trades to shares the user set, the total kept, for the chat's `plan_rebalance`        |
 | `scenario.ts`    | A what-if: prices moved, part of a holding sold, a coin bought, for the chat's `simulate` |
 | `coin-result.ts` | One coin's whole result, sold off or held, for the chat's `get_coin_result`               |
+| `flags.ts`       | Risk flags: figures past marks written here, for the chat's `calc_portfolio_metrics`      |
 
 ```
 transactions ─ computePositions ─ valuePositions ─ screens, assistant

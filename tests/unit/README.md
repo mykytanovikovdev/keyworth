@@ -28,7 +28,8 @@ Covered now:
   `metrics/rebalance.test.ts`); `simulate`, a what-if in parts, its purchases
   only for the user's own amount (`metrics/scenario.test.ts`); `convert_currency`
   on figures the conversation holds; `get_coin_result` for a coin held or sold
-  off (`metrics/coin-result.test.ts`);
+  off (`metrics/coin-result.test.ts`); risk flags at the edges of their marks
+  (`metrics/flags.test.ts`);
   which messages go to the model within the server's limit. Kept chats: what is
   saved and what is not (no tool result), reading back, size, titles, merging;
   saving in order, creating once, gone and full; deleting with Undo

@@ -34,7 +34,7 @@ how the figures are computed, in
 | `list_transactions`      | Newest first: day, kind, coin, price per coin and its currency; how many match                                                                                                                         | Quantities; fees and their currency                                                                |
 | `get_prices`             | Today's price of each coin asked, in the base currency, and when the prices are from                                                                                                                   | —                                                                                                  |
 | `get_price_history`      | A coin's change, high and low over a period, and up to 30 of its daily prices; "All" is since the first transaction of the coin, a year for one never held                                             | —                                                                                                  |
-| `calc_portfolio_metrics` | The period's change, largest drop and volatility; each coin's share and price change                                                                                                                   | —                                                                                                  |
+| `calc_portfolio_metrics` | The period's change, largest drop and volatility; each coin's share and price change; risk flags, each with its figure, Keyworth's mark and a sentence; the share in stablecoins                       | —                                                                                                  |
 | `compare_assets`         | 2–5 coins: change, volatility, largest drop, and their correlations                                                                                                                                    | —                                                                                                  |
 | `get_coin_result`        | One coin, held or sold off: its whole result as a share of what was put into it, split into realized, unrealized and income; the days of its first and last trade, how many buys and sells; a sentence | What was put in, realized and unrealized profit, income, the whole profit                          |
 | `plan_rebalance`         | For a target the user set: each coin's share now and after, the trade as a share of the portfolio and of its holding, a sentence for each, and what it assumes                                         | Each trade's value and quantity; the total                                                         |
@@ -116,6 +116,14 @@ base currency at each day's rate; a day without a rate is left out.
   figure counts as seen as the model fairly writes it: rounded to the places it
   shows, a share as a percentage or the other way; whole numbers up to 100 pass
   (halves, counts).
+- **Risk flags are figures past marks written in code** (`shared/metrics/flags.ts`):
+  one coin above 50% of the portfolio, a coin held 30% or more below its cost,
+  a fall of 30% or more from a peak over the period. The model quotes a flag's
+  figure and mark; it does not decide on its own that a portfolio is "risky".
+  The marks are yardsticks for pointing a risk out, not advice, and changing
+  one is a change to this file and its test. Stablecoins (USDT, USDC, as
+  elsewhere in the app) come as a share, with no mark: how much to hold in them
+  is the user's call.
 - **A coin's whole result is a share of the money put into it** (every
   purchase with its fee), not of its cost today: a coin sold off entirely has
   no cost left, and "What did Solana bring me?" was answered "I don't see
@@ -187,6 +195,8 @@ base currency at each day's rate; a day without a rate is left out.
   into a coin), a purchase, prices before sales, and each part of the change
   kept apart; `simulate` in `tools.test.ts`: the parts and their sentences,
   amounts only when asked, a purchase only for the user's own amount.
+  `tests/unit/metrics/flags.test.ts`: each mark at its edge; the flags in
+  `calc_portfolio_metrics` in `tools.test.ts`.
   `tests/unit/metrics/coin-result.test.ts`: a coin sold off, only purchases
   counted as put in, no sum without a rate; `get_coin_result` in
   `tools.test.ts`: held and sold off, amounts only when asked.

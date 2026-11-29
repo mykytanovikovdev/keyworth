@@ -444,6 +444,27 @@ describe("market tools", () => {
   });
 });
 
+describe("calc_portfolio_metrics: risk flags", () => {
+  it("flags a coin above half of the portfolio, with its figure and the mark", async () => {
+    const result = await run(tools.calc_portfolio_metrics.execute, {
+      period: "1M",
+    });
+    expect(result).toMatchObject({
+      flags: [
+        {
+          kind: "concentration",
+          symbol: "BIT",
+          share: 0.7767,
+          mark: 0.5,
+          meaning:
+            "BIT is 77.67% of the portfolio, above Keyworth's 50% mark for one coin: a move in it moves most of the portfolio.",
+        },
+      ],
+      stablecoinShare: 0,
+    });
+  });
+});
+
 describe("calc_portfolio_metrics", () => {
   it("gives the portfolio's and each coin's change, and no amount", async () => {
     const result = await run(tools.calc_portfolio_metrics.execute, {
