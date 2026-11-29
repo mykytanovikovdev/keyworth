@@ -6,6 +6,7 @@ import {
   type TransactionEntry,
 } from "../../../shared/metrics/ledger.ts";
 import type { PriceQuote } from "../../../shared/metrics/valuation.ts";
+import type { Decimal } from "../../../shared/money/decimal.ts";
 import type { PricesJson } from "../../../shared/schemas/market.ts";
 import { DEFAULT_BASE_CURRENCY } from "../../../shared/schemas/settings.ts";
 import { currenciesOf, firstDaysOf } from "../portfolio/inputs.ts";
@@ -60,6 +61,11 @@ export interface ChatData {
   history: (assetId: string, from: string) => Promise<PriceSeries | null>;
   /** Today's prices of coins that may be outside the shared snapshot. */
   quotes: (assetIds: readonly string[]) => Promise<void>;
+  /**
+   * Units of `to` for one of `from` at the latest daily rate, loading the
+   * rates of currencies the portfolio does not use; null when unknown.
+   */
+  exchangeRate: (from: string, to: string) => Promise<Decimal | null>;
 }
 
 /** "crypto:bitcoin" → "BITCOIN", until the coin's real symbol is known. */
@@ -154,5 +160,18 @@ export async function loadChatData(
     summary,
     history,
     quotes: fetchQuotes,
+    exchangeRate: async (from, to) => {
+      const known = money.rate(from, to, today);
+      if (known) return known;
+      try {
+        // A week back: a weekend's or a holiday's rate is the last working day's.
+        const answer = await client.query(
+          ratesQuery(userId, [from, to], addDays(today, -7)),
+        );
+        return rateLookup(answer)(from, to, today);
+      } catch {
+        return null;
+      }
+    },
   };
 }

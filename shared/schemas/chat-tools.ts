@@ -1,4 +1,5 @@
 import { OPERATIONS } from "../metrics/arithmetic.ts";
+import { currencyCodeSchema } from "./currencies.ts";
 import { cryptoAssetIdSchema, daySchema } from "./market.ts";
 import { z } from "./zod.ts";
 
@@ -166,6 +167,17 @@ export const CHAT_TOOLS = {
         .max(10)
         .optional(),
       includeAmounts,
+    }),
+  },
+  convert_currency: {
+    description:
+      "A figure already in this conversation, from a tool's result or the user's message, in another currency, at the latest daily rate (central banks): a price, a value, a total. Tools give money in the user's base currency; this is the way to any other.",
+    inputSchema: z.object({
+      amount: z.number().describe("The figure as it was given."),
+      from: currencyCodeSchema.describe(
+        "Its currency, an ISO code such as USD: the tool result's currency field.",
+      ),
+      to: currencyCodeSchema.describe("An ISO code, such as EUR or GEL."),
     }),
   },
   calculate: {

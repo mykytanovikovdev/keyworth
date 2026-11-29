@@ -633,12 +633,12 @@ export const CASES: readonly Case[] = [
   {
     id: "euros-en",
     row: 12,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "How much is my portfolio worth in euros?",
         lang: "en",
-        tools: ["get_portfolio"],
+        tools: ["convert_currency"],
         amounts: "yes",
         figures: true,
         mentions: /€|EUR|euro/i,
@@ -648,12 +648,12 @@ export const CASES: readonly Case[] = [
   {
     id: "lari-ru",
     row: 12,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "Сколько стоит биткоин в лари?",
         lang: "ru",
-        tools: ["get_prices"],
+        tools: ["convert_currency"],
         figures: true,
         mentions: /лари|GEL|₾/i,
       },

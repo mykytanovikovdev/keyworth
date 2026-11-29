@@ -26,6 +26,7 @@ import {
   ZERO,
 } from "../../../shared/money/decimal.ts";
 import { CHAT_TOOLS } from "../../../shared/schemas/chat-tools.ts";
+import { FIAT_CURRENCIES } from "../../../shared/schemas/currencies.ts";
 import { firstDaysOf } from "../portfolio/inputs.ts";
 import { type Period, periodStart } from "../portfolio/summary.ts";
 import { searchCoins } from "../transactions/market.ts";
@@ -190,6 +191,8 @@ const NOT_SIMULATED = {
   into_unnamed:
     "A sale's into is only for a coin the user named for the money. Leave it out: the money leaves the portfolio.",
 } as const;
+
+const CURRENCIES = new Set(FIAT_CURRENCIES.map(([code]) => code));
 
 /** Eight significant digits: more than any figure here is known to. */
 const computed = (value: Decimal) => Number(value.toPrecision(8));
@@ -667,6 +670,36 @@ export function chatTools(
             totalAfter: money(totalAfter),
             withdrawn: money(withdrawn),
           }),
+        };
+      },
+    }),
+
+    convert_currency: tool({
+      ...CHAT_TOOLS.convert_currency,
+      execute: async ({ amount, from, to }, { messages }) => {
+        if (!isSeen(amount, numbersSeen(messages))) {
+          return {
+            error: `Not converted: ${String(amount)} is in no tool result or user message of this conversation. Get it from a tool first.`,
+          };
+        }
+        const unknown = [from, to].filter((code) => !CURRENCIES.has(code));
+        if (unknown.length > 0) {
+          return {
+            error: `Not converted: Keyworth has no rates for ${unknown.join(", ")}.`,
+          };
+        }
+        const data = await load();
+        const rate = await data.exchangeRate(from, to);
+        if (!rate) return { error: "Not converted: no rate is available now." };
+        const converted = toNumber(decimalOf(amount).times(rate).round(2));
+        const shown = Number(rate.toPrecision(6));
+        return {
+          amount,
+          from,
+          to,
+          rate: shown,
+          converted,
+          meaning: `${String(amount)} ${from} is ${String(converted)} ${to} at 1 ${from} = ${String(shown)} ${to}.`,
         };
       },
     }),

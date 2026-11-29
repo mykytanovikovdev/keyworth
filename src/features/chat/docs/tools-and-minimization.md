@@ -38,6 +38,7 @@ how the figures are computed, in
 | `compare_assets`         | 2–5 coins: change, volatility, largest drop, and their correlations                                                                                                                       | —                                                                                                  |
 | `plan_rebalance`         | For a target the user set: each coin's share now and after, the trade as a share of the portfolio and of its holding, a sentence for each, and what it assumes                            | Each trade's value and quantity; the total                                                         |
 | `simulate`               | A what-if the user asks: the portfolio's change in value, split into the prices' part and money taken out or put in, a sentence saying which is which, each coin's share before and after | Each coin's value after; the totals before and after, the money taken out                          |
+| `convert_currency`       | A figure already in the conversation in another currency, at the latest daily rate, with the rate and a sentence                                                                          | —                                                                                                  |
 | `calculate`              | A difference, ratio, percentage change or sum of figures already in the conversation, and the figures it took                                                                             | —                                                                                                  |
 
 Ratios are rounded to four places (a percentage to one decimal), money to two,
@@ -132,6 +133,12 @@ base currency at each day's rate; a day without a rate is left out.
   the conversation, like `calculate`'s figures. The change in value comes in
   parts with a sentence for each: the development model called money taken out
   by a sale "the portfolio's return".
+- **Another currency by a tool, on a figure already there.** The tools keep
+  money in the base currency, so one answer never mixes currencies; "in euros"
+  or "в лари" converts a price or a total the model already has, checked like
+  `calculate`'s figures, at the central banks' latest daily rate (the rates the
+  portfolio page uses, loaded for a currency the portfolio does not use; a
+  weekend takes Friday's). Stablecoins are coins, not currencies, here.
 - **A percentage change comes in percent** (`percentChange: 141836.08`), unlike
   the other tools' ratios: its name and the description say so, and it is the
   figure the answer gives.
@@ -148,6 +155,7 @@ base currency at each day's rate; a day without a rate is left out.
 | A market request fails inside a tool   | The tool fails; the model is told the call failed and says so                                                                         |
 | A target the portfolio cannot meet     | `plan_rebalance`: `error` saying why (over the whole, a coin named twice, nothing to take the rest, `restInto` not named by the user) |
 | A what-if that cannot be worked out    | `simulate`: `error` saying why (a sale of a coin not held, a coin named twice, an amount from nowhere, `into` not named by the user)  |
+| A currency without a rate              | `convert_currency`: `error` (no rates for that code, or none available now); nothing converted                                        |
 | `calculate` with a figure from nowhere | `error: "Not computed: … is in no tool result or user message…"`; nothing computed                                                    |
 | The server refuses a step (429, 502…)  | No retry; the page says why (`refusals.ts`), with Try again where it helps                                                            |
 | Today's limit is reached               | The box is disabled until the reset time the server gave, then reopens                                                                |
@@ -173,6 +181,8 @@ base currency at each day's rate; a day without a rate is left out.
   into a coin), a purchase, prices before sales, and each part of the change
   kept apart; `simulate` in `tools.test.ts`: the parts and their sentences,
   amounts only when asked, a purchase only for the user's own amount.
+  `convert_currency` in `tools.test.ts`: a figure from the conversation at the
+  rate, and a figure from nowhere, an unknown code and a missing rate refused.
 - `tests/unit/chat/amounts.test.ts`: which questions ask for amounts, in six
   languages, the starter questions among those that do not; follow-ups.
 - `tests/unit/chat/history.test.ts`: the latest messages within the limit, cut

@@ -80,6 +80,15 @@ function fakeData(
       ),
     history: (assetId) => Promise.resolve(seriesOf(assetId)),
     quotes: () => Promise.resolve(),
+    // Euros at 0.9 to the dollar; nothing else.
+    exchangeRate: (from, to) =>
+      Promise.resolve(
+        from === to
+          ? decimal("1")
+          : from === "USD" && to === "EUR"
+            ? decimal("0.9")
+            : null,
+      ),
   };
 }
 
@@ -780,6 +789,51 @@ describe("calculate", () => {
   });
 });
 
+describe("convert_currency", () => {
+  const seen: ModelMessage[] = [
+    {
+      role: "tool",
+      content: [
+        {
+          type: "tool-result",
+          toolCallId: "call-0",
+          toolName: "get_prices",
+          output: {
+            type: "json",
+            value: { currency: "USD", prices: [{ price: "88000.37" }] },
+          },
+        },
+      ],
+    },
+  ];
+  const convert = (amount: number, from: string, to: string) =>
+    run(tools.convert_currency.execute, { amount, from, to }, seen);
+
+  it("converts a figure from the conversation at the latest rate", async () => {
+    expect(await convert(88000.37, "USD", "EUR")).toEqual({
+      amount: 88000.37,
+      from: "USD",
+      to: "EUR",
+      rate: 0.9,
+      converted: 79200.33,
+      meaning: "88000.37 USD is 79200.33 EUR at 1 USD = 0.9 EUR.",
+    });
+  });
+
+  it("refuses a figure from nowhere, an unknown currency and a missing rate", async () => {
+    expect(await convert(12345.67, "USD", "EUR")).toEqual({
+      error:
+        "Not converted: 12345.67 is in no tool result or user message of this conversation. Get it from a tool first.",
+    });
+    expect(await convert(88000.37, "USD", "XYZ")).toEqual({
+      error: "Not converted: Keyworth has no rates for XYZ.",
+    });
+    expect(await convert(88000.37, "USD", "GEL")).toEqual({
+      error: "Not converted: no rate is available now.",
+    });
+  });
+});
+
 describe("the steps line", () => {
   it("says the amounts stayed on the device unless asked for", () => {
     expect(stepWords("get_portfolio", { period: "1M" }).detail).toBe(
@@ -798,6 +852,9 @@ describe("the steps line", () => {
       "Shares of the portfolio. Amounts stayed on this device.",
     );
     expect(stepWords("simulate", {}).label).toBe("Worked out your what-if");
+    expect(stepWords("convert_currency", {}).label).toBe(
+      "Converted a currency",
+    );
     expect(stepWords("calculate", { operation: "sum" }).detail).toMatch(
       /figures already in this chat/,
     );

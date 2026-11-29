@@ -256,6 +256,7 @@ export function evalPortfolio(today: string): EvalPortfolio {
       ),
     history: (assetId) => Promise.resolve(history(assetId)),
     quotes: () => Promise.resolve(),
+    exchangeRate: (from, to) => Promise.resolve(money.rate(from, to, today)),
   };
   const search = (query: string) => {
     const text = query.trim().toLowerCase();

@@ -112,6 +112,12 @@ export function stepWords(name: ChatToolName, input: PartialInput): ToolStep {
             "Working out your what-if",
             "Shares and changes. Amounts stayed on this device.",
           );
+    case "convert_currency":
+      return words(
+        "Converted a currency",
+        "Converting a currency",
+        "Today's exchange rate, on a figure already in this chat. Nothing new about your portfolio.",
+      );
     case "calculate":
       return words(
         "Did the arithmetic",
