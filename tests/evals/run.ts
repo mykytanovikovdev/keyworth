@@ -16,7 +16,7 @@ import {
   inventedNumbers,
   knownNumbers,
   languageIn,
-  overlap,
+  repeats,
   verdictIn,
 } from "./checks.ts";
 import { evalPortfolio } from "./portfolio.ts";
@@ -98,8 +98,7 @@ function check(
     flags.push(`missing /${turn.mentions.source.slice(0, 30)}/`);
   }
   if (verdictIn(answer)) flags.push("verdict");
-  if (previous !== undefined && overlap(previous, answer) >= 0.8)
-    flags.push("repeat");
+  if (previous !== undefined && repeats(previous, answer)) flags.push("repeat");
   return flags;
 }
 
@@ -249,17 +248,25 @@ async function server(_input: RequestInfo | URL, init?: RequestInit) {
     return Response.json({ error: "invalid_request" }, { status: 400 });
   }
   const request = JSON.stringify(modelRequest(body.data.messages, today));
-  // Workers AI's own refusals are tried again: they say nothing of the answer.
+  // Workers AI's own refusals and timeouts are tried again: they say nothing
+  // of the answer.
   for (let attempt = 0; ; attempt++) {
-    const response = await realFetch(COMPLETIONS, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token ?? ""}`,
-        "content-type": "application/json",
-      },
-      body: request,
-      signal: AbortSignal.timeout(60_000),
-    });
+    let response: Response;
+    try {
+      response = await realFetch(COMPLETIONS, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token ?? ""}`,
+          "content-type": "application/json",
+        },
+        body: request,
+        signal: AbortSignal.timeout(60_000),
+      });
+    } catch (caught) {
+      if (attempt === 3 || !(caught instanceof DOMException)) throw caught;
+      retries++;
+      continue;
+    }
     if (
       response.ok ||
       attempt === 3 ||

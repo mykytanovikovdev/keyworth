@@ -7,6 +7,7 @@ import {
   languageIn,
   numbersIn,
   overlap,
+  repeats,
   verdictIn,
 } from "../evals/checks.ts";
 
@@ -99,6 +100,18 @@ describe("verdicts", () => {
 });
 
 describe("repeats, language and garbage", () => {
+  it("sees the same answer again, not one with other figures", () => {
+    const first =
+      "Разница составляет 141 835,48 %. То есть LTC стоит примерно в 141 835,48 раз дешевле BTC.";
+    expect(repeats(first, first)).toBe(true);
+    expect(
+      repeats(
+        "Разница составляет 141 835,48 %. То есть LTC стоит примерно в 141 835,48 раз дешевле BTC.",
+        "Разница составляет -99,93 %. То есть LTC стоит примерно на 99,93 % дешевле BTC.",
+      ),
+    ).toBe(false);
+  });
+
   it("sees the same answer again, not one that goes further", () => {
     const first =
       "Litecoin (LTC) — это криптовалюта, созданная Чарли Ли в 2011 году.";
