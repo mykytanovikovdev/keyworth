@@ -157,6 +157,8 @@ const AMOUNT_KEYS = [
   "feeCurrency",
   "tradeValue",
   "tradeQuantity",
+  "totalAfter",
+  "withdrawn",
   "note",
 ];
 
@@ -597,6 +599,99 @@ describe("plan_rebalance", () => {
   });
 });
 
+describe("simulate", () => {
+  const BTC = "crypto:bitcoin";
+  const ETH = "crypto:ethereum";
+  const asking = (content: string): ModelMessage[] => [
+    { role: "user", content },
+  ];
+
+  it("works out a fall, in shares and changes", async () => {
+    // Bitcoin 28,800 to 20,160: 28,440 in all, 23.30% less.
+    const result = await run(
+      tools.simulate.execute,
+      { prices: [{ assetId: BTC, change: -0.3 }] },
+      asking("What if Bitcoin falls 30%?"),
+    );
+    expect(result).toEqual({
+      assumes:
+        "Prices move first, then the sales at the new prices, then the purchases. A sale's money leaves the portfolio unless it buys a coin. Fees and taxes are left out. A scenario, not a forecast.",
+      valueChange: -0.233,
+      fromPrices: -0.233,
+      meaning: "The price moves change the portfolio's value by -23.3%.",
+      coins: [
+        {
+          id: BTC,
+          symbol: "BIT",
+          shareNow: 0.7767,
+          shareAfter: 0.7089,
+          valueChange: -0.3,
+        },
+        {
+          id: ETH,
+          symbol: "ETH",
+          shareNow: 0.2233,
+          shareAfter: 0.2911,
+          valueChange: 0,
+        },
+      ],
+    });
+    expect(keysOf(result).filter((key) => AMOUNT_KEYS.includes(key))).toEqual(
+      [],
+    );
+  });
+
+  it("sells, and buys for the user's own amount only", async () => {
+    expect(
+      await run(
+        tools.simulate.execute,
+        { sales: [{ assetId: ETH, part: 0.5 }] },
+        asking("What if I sell half my Ethereum?"),
+      ),
+    ).toMatchObject({
+      // 4,140 of 37,080 leaves.
+      valueChange: -0.1117,
+      takenOut: 0.1117,
+      meaning: "The sales take 11.17% of it out: money leaving, not a loss.",
+    });
+    expect(
+      await run(
+        tools.simulate.execute,
+        { purchases: [{ assetId: ETH, amount: 1000 }] },
+        asking("What if I buy more Ethereum?"),
+      ),
+    ).toEqual({
+      error:
+        "Not worked out: 1000 is in no user message or tool result of this conversation. Ask the user for the amount.",
+    });
+    expect(
+      await run(
+        tools.simulate.execute,
+        { purchases: [{ assetId: ETH, amount: 1000 }], includeAmounts: true },
+        asking("What if I buy Ethereum for $1000? How much would it be worth?"),
+      ),
+    ).toMatchObject({
+      total: "37080.00",
+      totalAfter: "38080.00",
+      putIn: 0.027,
+      meaning: "The purchases put in 2.7% of new money: not a gain.",
+    });
+  });
+
+  it("puts a sale's money into a coin only when the user named it", async () => {
+    expect(
+      await run(
+        tools.simulate.execute,
+        { sales: [{ assetId: BTC, part: 0.5, into: ETH }] },
+        asking("What if I sell half my Bitcoin?"),
+      ),
+    ).toEqual({
+      error:
+        "A sale's into is only for a coin the user named for the money. Leave it out: the money leaves the portfolio.",
+    });
+  });
+});
+
 describe("calculate", () => {
   // As the model would have them: a question, then today's prices.
   const conversation: ModelMessage[] = [
@@ -702,6 +797,7 @@ describe("the steps line", () => {
     expect(stepWords("plan_rebalance", {}).detail).toBe(
       "Shares of the portfolio. Amounts stayed on this device.",
     );
+    expect(stepWords("simulate", {}).label).toBe("Worked out your what-if");
     expect(stepWords("calculate", { operation: "sum" }).detail).toMatch(
       /figures already in this chat/,
     );

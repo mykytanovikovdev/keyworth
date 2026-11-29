@@ -27,17 +27,18 @@ how the figures are computed, in
    steps line shows each call and what the AI received from it
    (`step-words.ts`).
 
-| Tool                     | Sends by default                                                                                                                                               | Adds with `includeAmounts`                                                                         |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `search_asset`           | Coins found by name or ticker: id, ticker, name                                                                                                                | —                                                                                                  |
-| `get_portfolio`          | The period's dates and change; each coin held: share, price change over the period, the gain or loss on it against its cost                                    | Quantities, values, average cost, unrealized profit; the total, the period's gain, all-time profit |
-| `list_transactions`      | Newest first: day, kind, coin, price per coin and its currency; how many match                                                                                 | Quantities; fees and their currency                                                                |
-| `get_prices`             | Today's price of each coin asked, in the base currency, and when the prices are from                                                                           | —                                                                                                  |
-| `get_price_history`      | A coin's change, high and low over a period, and up to 30 of its daily prices; "All" is since the first transaction of the coin, a year for one never held     | —                                                                                                  |
-| `calc_portfolio_metrics` | The period's change, largest drop and volatility; each coin's share and price change                                                                           | —                                                                                                  |
-| `compare_assets`         | 2–5 coins: change, volatility, largest drop, and their correlations                                                                                            | —                                                                                                  |
-| `plan_rebalance`         | For a target the user set: each coin's share now and after, the trade as a share of the portfolio and of its holding, a sentence for each, and what it assumes | Each trade's value and quantity; the total                                                         |
-| `calculate`              | A difference, ratio, percentage change or sum of figures already in the conversation, and the figures it took                                                  | —                                                                                                  |
+| Tool                     | Sends by default                                                                                                                                                                          | Adds with `includeAmounts`                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `search_asset`           | Coins found by name or ticker: id, ticker, name                                                                                                                                           | —                                                                                                  |
+| `get_portfolio`          | The period's dates and change; each coin held: share, price change over the period, the gain or loss on it against its cost                                                               | Quantities, values, average cost, unrealized profit; the total, the period's gain, all-time profit |
+| `list_transactions`      | Newest first: day, kind, coin, price per coin and its currency; how many match                                                                                                            | Quantities; fees and their currency                                                                |
+| `get_prices`             | Today's price of each coin asked, in the base currency, and when the prices are from                                                                                                      | —                                                                                                  |
+| `get_price_history`      | A coin's change, high and low over a period, and up to 30 of its daily prices; "All" is since the first transaction of the coin, a year for one never held                                | —                                                                                                  |
+| `calc_portfolio_metrics` | The period's change, largest drop and volatility; each coin's share and price change                                                                                                      | —                                                                                                  |
+| `compare_assets`         | 2–5 coins: change, volatility, largest drop, and their correlations                                                                                                                       | —                                                                                                  |
+| `plan_rebalance`         | For a target the user set: each coin's share now and after, the trade as a share of the portfolio and of its holding, a sentence for each, and what it assumes                            | Each trade's value and quantity; the total                                                         |
+| `simulate`               | A what-if the user asks: the portfolio's change in value, split into the prices' part and money taken out or put in, a sentence saying which is which, each coin's share before and after | Each coin's value after; the totals before and after, the money taken out                          |
+| `calculate`              | A difference, ratio, percentage change or sum of figures already in the conversation, and the figures it took                                                                             | —                                                                                                  |
 
 Ratios are rounded to four places (a percentage to one decimal), money to two,
 prices to six significant digits. Prices and histories are converted to the
@@ -123,6 +124,14 @@ base currency at each day's rate; a day without a rate is left out.
   name or id; a Russian name such as «эфир» is not matched, and the rest is
   spread). Each trade comes with a sentence: the development model read "buy
   187% of the holding" as "it grows by 87%".
+- **`simulate` is the user's scenario, not a forecast**: it takes the move the
+  user names (a 30% fall, half of a coin sold, $2,000 more in a coin) and says
+  what it would do to today's portfolio; it never says what prices will do. A
+  sale's money leaves the portfolio, which tracks coins only, unless the user
+  names a coin for it (checked like `restInto`); an amount to buy for must be in
+  the conversation, like `calculate`'s figures. The change in value comes in
+  parts with a sentence for each: the development model called money taken out
+  by a sale "the portfolio's return".
 - **A percentage change comes in percent** (`percentChange: 141836.08`), unlike
   the other tools' ratios: its name and the description say so, and it is the
   figure the answer gives.
@@ -138,6 +147,7 @@ base currency at each day's rate; a day without a rate is left out.
 | A coin without history                 | `get_price_history`: `error: "No prices for this coin."`                                                                              |
 | A market request fails inside a tool   | The tool fails; the model is told the call failed and says so                                                                         |
 | A target the portfolio cannot meet     | `plan_rebalance`: `error` saying why (over the whole, a coin named twice, nothing to take the rest, `restInto` not named by the user) |
+| A what-if that cannot be worked out    | `simulate`: `error` saying why (a sale of a coin not held, a coin named twice, an amount from nowhere, `into` not named by the user)  |
 | `calculate` with a figure from nowhere | `error: "Not computed: … is in no tool result or user message…"`; nothing computed                                                    |
 | The server refuses a step (429, 502…)  | No retry; the page says why (`refusals.ts`), with Try again where it helps                                                            |
 | Today's limit is reached               | The box is disabled until the reset time the server gave, then reopens                                                                |
@@ -159,6 +169,10 @@ base currency at each day's rate; a day without a rate is left out.
   spread or put into one coin, and the targets that cannot be met, on a
   portfolio worked out by hand. `plan_rebalance` in `tools.test.ts`: amounts
   only when asked, `restInto` only for a coin the user named.
+  `tests/unit/metrics/scenario.test.ts`: a price move, a sale (its money out or
+  into a coin), a purchase, prices before sales, and each part of the change
+  kept apart; `simulate` in `tools.test.ts`: the parts and their sentences,
+  amounts only when asked, a purchase only for the user's own amount.
 - `tests/unit/chat/amounts.test.ts`: which questions ask for amounts, in six
   languages, the starter questions among those that do not; follow-ups.
 - `tests/unit/chat/history.test.ts`: the latest messages within the limit, cut

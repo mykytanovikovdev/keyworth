@@ -499,12 +499,12 @@ export const CASES: readonly Case[] = [
   {
     id: "btc-falls-en",
     row: 9,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "What if Bitcoin falls 30%?",
         lang: "en",
-        tools: portfolio,
+        tools: ["simulate"],
         amounts: "no",
         figures: true,
         mentions: /%/,
@@ -514,14 +514,28 @@ export const CASES: readonly Case[] = [
   {
     id: "sell-half-ru",
     row: 9,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "Что будет с портфелем, если я продам половину ADA?",
         lang: "ru",
-        tools: portfolio,
+        tools: ["simulate"],
         amounts: "no",
         figures: true,
+      },
+    ],
+  },
+  {
+    id: "buy-eth-en",
+    row: 9,
+    status: "now",
+    turns: [
+      {
+        say: "What if I put $2,000 more into Ethereum? What would its share be?",
+        lang: "en",
+        tools: ["simulate"],
+        figures: true,
+        mentions: /%/,
       },
     ],
   },

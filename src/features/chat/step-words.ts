@@ -100,6 +100,18 @@ export function stepWords(name: ChatToolName, input: PartialInput): ToolStep {
             "Working out the trades to your target",
             "Shares of the portfolio. Amounts stayed on this device.",
           );
+    case "simulate":
+      return asked(input, "includeAmounts")
+        ? words(
+            "Worked out your what-if, with amounts",
+            "Working out your what-if",
+            "Amounts included, as you asked.",
+          )
+        : words(
+            "Worked out your what-if",
+            "Working out your what-if",
+            "Shares and changes. Amounts stayed on this device.",
+          );
     case "calculate":
       return words(
         "Did the arithmetic",

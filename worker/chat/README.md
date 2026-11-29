@@ -44,16 +44,16 @@ A question can take several requests: when the model calls a tool, the step
 ends with the call; the browser runs the tool and sends the conversation again
 with the result. Each request is one step.
 
-| File          | Role                                                                                                       |
-| ------------- | ---------------------------------------------------------------------------------------------------------- |
-| `route.ts`    | The route: checks, admission, the stream back, the cost after it                                           |
-| `request.ts`  | The model's request for one step: model, prompt, tools, limits, the language line; the eval set uses it    |
-| `model.ts`    | The model, the longest step, thinking off, temperature 0, the price for an uncounted step                  |
-| `tools.ts`    | The tools' definitions for the model (built once), and the check of past tool calls                        |
-| `budget.ts`   | The user's rate and the day's budget in one statement; adding a step's cost                                |
-| `usage.ts`    | A step's neurons, from the last kilobytes of the stream                                                    |
-| `prompt.ts`   | The system prompt, version 0.2.2: scope (portfolio and markets only), rules, `calculate`, `plan_rebalance` |
-| `language.ts` | The latest question's language, for the request's last line                                                |
+| File          | Role                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| `route.ts`    | The route: checks, admission, the stream back, the cost after it                                        |
+| `request.ts`  | The model's request for one step: model, prompt, tools, limits, the language line; the eval set uses it |
+| `model.ts`    | The model, the longest step, thinking off, temperature 0, the price for an uncounted step               |
+| `tools.ts`    | The tools' definitions for the model (built once), and the check of past tool calls                     |
+| `budget.ts`   | The user's rate and the day's budget in one statement; adding a step's cost                             |
+| `usage.ts`    | A step's neurons, from the last kilobytes of the stream                                                 |
+| `prompt.ts`   | The system prompt, version 0.2.3: scope, rules, `calculate`, `plan_rebalance`, `simulate`               |
+| `language.ts` | The latest question's language, for the request's last line                                             |
 
 ## Why this way
 

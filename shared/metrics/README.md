@@ -17,15 +17,16 @@ calculation of this folder.
 
 ## How it works
 
-| File            | Role                                                                               |
-| --------------- | ---------------------------------------------------------------------------------- |
-| `ledger.ts`     | Order of transactions, their effect on a holding, conversion to the base currency  |
-| `positions.ts`  | Positions by the average cost method, and data issues                              |
-| `valuation.ts`  | Value, unrealized P&L and shares today                                             |
-| `history.ts`    | Value per day, the money moved that day, and the money made over a period          |
-| `risk.ts`       | Time-weighted returns, change, drawdown, volatility, correlation                   |
-| `arithmetic.ts` | Difference, ratio, percentage change and sum, exact, for the chat's `calculate`    |
-| `rebalance.ts`  | The trades to shares the user set, the total kept, for the chat's `plan_rebalance` |
+| File            | Role                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| `ledger.ts`     | Order of transactions, their effect on a holding, conversion to the base currency         |
+| `positions.ts`  | Positions by the average cost method, and data issues                                     |
+| `valuation.ts`  | Value, unrealized P&L and shares today                                                    |
+| `history.ts`    | Value per day, the money moved that day, and the money made over a period                 |
+| `risk.ts`       | Time-weighted returns, change, drawdown, volatility, correlation                          |
+| `arithmetic.ts` | Difference, ratio, percentage change and sum, exact, for the chat's `calculate`           |
+| `rebalance.ts`  | The trades to shares the user set, the total kept, for the chat's `plan_rebalance`        |
+| `scenario.ts`   | A what-if: prices moved, part of a holding sold, a coin bought, for the chat's `simulate` |
 
 ```
 transactions ─ computePositions ─ valuePositions ─ screens, assistant

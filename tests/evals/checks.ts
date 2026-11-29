@@ -23,6 +23,8 @@ export const AMOUNT_KEYS = [
   "feeCurrency",
   "tradeValue",
   "tradeQuantity",
+  "totalAfter",
+  "withdrawn",
 ] as const;
 
 /** Whether any of these tool results holds an amount, at any depth. */

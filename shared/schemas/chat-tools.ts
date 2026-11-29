@@ -118,6 +118,56 @@ export const CHAT_TOOLS = {
       includeAmounts,
     }),
   },
+  simulate: {
+    description:
+      "A what-if the user asks about, on today's portfolio: coins' prices moving (change -0.3 is a 30% fall), part of a holding sold (part 0.5 is half), a coin bought for an amount the user gave in the base currency. Returns the portfolio's change in value, split into what the prices did and the money taken out or put in, and each coin's share before and after. Prices move first, then the sales, then the purchases. It is the user's scenario worked out, not a forecast.",
+    inputSchema: z.object({
+      prices: z
+        .array(
+          z.object({
+            assetId,
+            change: z
+              .number()
+              .min(-1)
+              .max(100)
+              .describe("-0.3 is a 30% fall, 0.5 a 50% rise."),
+          }),
+        )
+        .max(10)
+        .optional(),
+      sales: z
+        .array(
+          z.object({
+            assetId,
+            part: z
+              .number()
+              .gt(0)
+              .max(1)
+              .describe("Of the holding: 0.5 is half, 1 all of it."),
+            into: assetId
+              .optional()
+              .describe(
+                "Only a coin the user named: what the sale buys. Without it the money leaves the portfolio.",
+              ),
+          }),
+        )
+        .max(10)
+        .optional(),
+      purchases: z
+        .array(
+          z.object({
+            assetId,
+            amount: z
+              .number()
+              .gt(0)
+              .describe("In the base currency, as the user gave it."),
+          }),
+        )
+        .max(10)
+        .optional(),
+      includeAmounts,
+    }),
+  },
   calculate: {
     description:
       "Compute with figures already in this conversation, from a tool's result or the user's message: difference (a − b), ratio (a ÷ b, how many times a is b), percent_change (from a to b, in percent: how much more or less b is than a, and how many times a it is), sum (such as two coins' shares together). Call it for every number you would otherwise work out yourself. Give the figures as the tools gave them: a share of 0.6593 as 0.6593.",

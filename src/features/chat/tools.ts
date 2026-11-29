@@ -1,6 +1,7 @@
 import { tool } from "ai";
 import { arithmetic, decimalOf } from "../../../shared/metrics/arithmetic.ts";
 import { isTrade, rebalance } from "../../../shared/metrics/rebalance.ts";
+import { simulate } from "../../../shared/metrics/scenario.ts";
 import type {
   PricePoint,
   PriceSeries,
@@ -178,6 +179,17 @@ const percent = (share: number | null) =>
 
 const REBALANCE_ASSUMES =
   "What is sold pays for what is bought, at today's prices: the total stays the same. Fees and taxes are left out.";
+
+const SIMULATE_ASSUMES =
+  "Prices move first, then the sales at the new prices, then the purchases. A sale's money leaves the portfolio unless it buys a coin. Fees and taxes are left out. A scenario, not a forecast.";
+
+const NOT_SIMULATED = {
+  empty: "Nothing to work out: no coin held has a price today.",
+  not_held: "A sale names a coin the portfolio does not hold.",
+  twice: "A coin is named twice in the prices or the sales.",
+  into_unnamed:
+    "A sale's into is only for a coin the user named for the money. Leave it out: the money leaves the portfolio.",
+} as const;
 
 /** Eight significant digits: more than any figure here is known to. */
 const computed = (value: Decimal) => Number(value.toPrecision(8));
@@ -546,6 +558,114 @@ export function chatTools(
           }),
           ...(!summary.complete && {
             note: "Some coins have no price today: they are left out.",
+          }),
+        };
+      },
+    }),
+
+    simulate: tool({
+      ...CHAT_TOOLS.simulate,
+      execute: async (
+        { prices, sales, purchases, includeAmounts: wanted = false },
+        { messages },
+      ) => {
+        const includeAmounts = wanted && amountsAsked();
+        const data = await load();
+        if (data.records.length === 0) {
+          return { note: "The user has no transactions yet." };
+        }
+        // An amount to buy for is the user's own figure, not the model's.
+        const seen = numbersSeen(messages);
+        const unseen = (purchases ?? [])
+          .map(({ amount }) => amount)
+          .filter((amount) => !isSeen(amount, seen));
+        if (unseen.length > 0) {
+          return {
+            error: `Not worked out: ${unseen.join(", ")} is in no user message or tool result of this conversation. Ask the user for the amount.`,
+          };
+        }
+        const text = userText(messages);
+        if (
+          (sales ?? []).some(
+            ({ into }) =>
+              into !== undefined && !named(text, data.assetOf(into)),
+          )
+        ) {
+          return { error: NOT_SIMULATED.into_unnamed };
+        }
+        const summary = await data.summary("1W");
+        const held = summary.holdings.flatMap(({ assetId, value }) =>
+          value?.gt(ZERO) ? [{ assetId, value }] : [],
+        );
+        const result = simulate(held, {
+          prices: (prices ?? []).map(({ assetId, change }) => ({
+            assetId,
+            change: decimalOf(change),
+          })),
+          sales: (sales ?? []).map(({ assetId, part, into }) => ({
+            assetId,
+            part: decimalOf(part),
+            ...(into !== undefined && { into }),
+          })),
+          purchases: (purchases ?? []).map(({ assetId, amount }) => ({
+            assetId,
+            amount: decimalOf(amount),
+          })),
+        });
+        if (!result.ok) return { error: NOT_SIMULATED[result.reason] };
+        const { before, after, totalBefore, totalMoved, totalAfter } = result;
+        const { withdrawn, added } = result;
+        const ofTotal = (value: Decimal) =>
+          ratio(toNumber(value.div(totalBefore)));
+        const fromPrices = ratio(
+          toNumber(totalMoved.div(totalBefore).minus(ONE)),
+        );
+        // What each part of the change is: the development model called money
+        // taken out by a sale "the portfolio's return".
+        const meaning = [
+          prices?.length &&
+            `The price moves change the portfolio's value by ${percent(fromPrices)}.`,
+          withdrawn.gt(ZERO) &&
+            `The sales take ${percent(ofTotal(withdrawn))} of it out: money leaving, not a loss.`,
+          added.gt(ZERO) &&
+            `The purchases put in ${percent(ofTotal(added))} of new money: not a gain.`,
+        ]
+          .filter(Boolean)
+          .join(" ");
+        const shareOf = (value: Decimal | undefined, total: Decimal) =>
+          total.gt(ZERO) ? ratio(toNumber((value ?? ZERO).div(total))) : null;
+        const notHeld = (prices ?? [])
+          .filter(({ assetId }) => !before.has(assetId))
+          .map(({ assetId }) => data.assetOf(assetId).symbol);
+        return {
+          assumes: SIMULATE_ASSUMES,
+          valueChange: ratio(toNumber(totalAfter.div(totalBefore).minus(ONE))),
+          ...(prices?.length && { fromPrices }),
+          ...(withdrawn.gt(ZERO) && { takenOut: ofTotal(withdrawn) }),
+          ...(added.gt(ZERO) && { putIn: ofTotal(added) }),
+          meaning,
+          coins: [...after.entries()].map(([assetId, value]) => {
+            const was = before.get(assetId);
+            return {
+              id: assetId,
+              symbol: data.assetOf(assetId).symbol,
+              shareNow: shareOf(was, totalBefore),
+              shareAfter: shareOf(value, totalAfter),
+              valueChange: was?.gt(ZERO)
+                ? ratio(toNumber(value.div(was).minus(ONE)))
+                : null,
+              ...(includeAmounts && { value: money(value) }),
+            };
+          }),
+          ...(notHeld.length > 0 && {
+            note: `Not held, so no part of the portfolio: ${notHeld.join(", ")}.`,
+          }),
+          ...(wanted && !includeAmounts && { amounts: WITHHELD }),
+          ...(includeAmounts && {
+            currency: data.baseCurrency,
+            total: money(totalBefore),
+            totalAfter: money(totalAfter),
+            withdrawn: money(withdrawn),
           }),
         };
       },
