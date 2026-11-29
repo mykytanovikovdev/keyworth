@@ -27,6 +27,9 @@ Covered now:
   ([src/features/chat/docs/chat-history.md](../../src/features/chat/docs/chat-history.md));
   the words of an answer fading in; which questions ask for amounts; the language
   the answer is told to be in (`worker/chat/language.ts`).
+- `tests/evals/checks.ts` (`eval-checks.test.ts`) — how the eval set reads an
+  answer: numbers however they are written, figures a tool gave, amounts at any
+  depth, verdicts, repeats, language and garbage, on real answers.
 - `src/ui/tokens.css` — both themes define every semantic color and data
   series, and every text/background pair meets WCAG AA (4.5:1 for text, 3:1 for
   field borders and focus). The test parses the CSS, so a token change that

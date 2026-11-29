@@ -26,6 +26,9 @@
       "path": "./tests/visual"
     },
     {
+      "path": "./tests/evals"
+    },
+    {
       "path": "./design/capture"
     }
   ]

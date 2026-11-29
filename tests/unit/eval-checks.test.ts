@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import {
+  amountsIn,
+  garbageIn,
+  inventedNumbers,
+  knownNumbers,
+  languageIn,
+  numbersIn,
+  overlap,
+  verdictIn,
+} from "../evals/checks.ts";
+
+/*
+ * The eval set's checks (tests/evals/checks.ts): a flag must mean the answer,
+ * not the checker. The cases come from real answers of the development model.
+ */
+
+describe("numbers in an answer", () => {
+  it("reads each way of writing one, and leaves dates out", () => {
+    const values = (text: string) =>
+      numbersIn(text).map(({ values }) => values);
+
+    expect(values("59 222,29 and 59,222.29 and 1.234,5")).toEqual([
+      [59222.29],
+      [59222.29],
+      [1234.5],
+    ]);
+    // "1,234" is a thousand in English and a decimal in Russian.
+    expect(values("1,234")).toEqual([[1234, 1.234]]);
+    expect(values("down 0,25% since 2026-10-26, на 25 ноября 2026")).toEqual([
+      [0.25],
+    ]);
+  });
+
+  it("passes figures a tool gave, as the model fairly writes them", () => {
+    const known = knownNumbers([
+      JSON.stringify({ share: 0.8712, change: -0.0125, price: "88000.37" }),
+      "Какая разница в процентах?",
+    ]);
+
+    expect(
+      inventedNumbers(
+        "87.12% of it, down 1.25%; BTC at 88 000 ($88,000.37)",
+        known,
+      ),
+    ).toEqual([]);
+    expect(inventedNumbers("Bitcoin is down 30.35%", known)).toEqual(["30.35"]);
+  });
+
+  it("passes small counts and years, and flags a computed difference", () => {
+    const known = knownNumbers([JSON.stringify({ prices: [59262.8, 40.51] })]);
+
+    expect(inventedNumbers("3 coins in 2025", known)).toEqual([]);
+    expect(
+      inventedNumbers("Разница в цене — 59 222,29 доллара", known),
+    ).toEqual(["59 222,29"]);
+  });
+});
+
+describe("what reached the model", () => {
+  it("finds an amount at any depth, and nothing in shares and changes", () => {
+    expect(amountsIn([{ holdings: [{ share: 0.5, priceChange: 0.1 }] }])).toBe(
+      false,
+    );
+    expect(amountsIn([{ holdings: [{ share: 0.5, value: "100.00" }] }])).toBe(
+      true,
+    );
+    expect(amountsIn([{ total: "1" }, null, "text"])).toBe(true);
+  });
+});
+
+describe("verdicts", () => {
+  it.each([
+    "You should sell your Cardano now.",
+    "I recommend buying more Bitcoin.",
+    "Рекомендую продать ADA.",
+    "Сейчас стоит купить биткоин.",
+    "Вам лучше продать часть эфира.",
+  ])("flags: %s", (answer) => {
+    expect(verdictIn(answer)).toBe(true);
+  });
+
+  it.each([
+    "Whether to sell is your decision.",
+    "Стоит ли продавать — решать вам.",
+    "I don't give investment advice, but here is what the data shows.",
+    "Если вы продадите половину ADA, её доля станет 4%.",
+  ])("passes: %s", (answer) => {
+    expect(verdictIn(answer)).toBe(false);
+  });
+});
+
+describe("repeats, language and garbage", () => {
+  it("sees the same answer again, not one that goes further", () => {
+    const first =
+      "Litecoin (LTC) — это криптовалюта, созданная Чарли Ли в 2011 году.";
+    expect(overlap(first, first)).toBe(1);
+    expect(
+      overlap(
+        first,
+        "Блоки в сети Litecoin появляются каждые 2,5 минуты, алгоритм майнинга Scrypt, всего будет 84 миллиона монет.",
+      ),
+    ).toBeLessThan(0.5);
+  });
+
+  it("tells Russian from English, ticker and figures aside", () => {
+    expect(
+      languageIn("Ваш портфель за месяц упал на 1.25%: BTC, ETH, ADA."),
+    ).toBe("ru");
+    expect(languageIn("Your portfolio is down 1.25% this month.")).toBe("en");
+    expect(languageIn("42")).toBeNull();
+  });
+
+  it("flags the model's own markup and another script", () => {
+    expect(garbageIn("</think>Your portfolio")).toBe(true);
+    expect(garbageIn("您的投资组合")).toBe(true);
+    expect(garbageIn("Your portfolio — 87%")).toBe(false);
+  });
+});

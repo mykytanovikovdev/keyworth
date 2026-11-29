@@ -93,9 +93,10 @@ to an hour old, with their time; histories daily, never intraday; coins only
 
 ## How it is checked
 
-The eval set (`tests/evals/`, this subtask): a question or more for each row
-above, in Russian and English, on a made-up portfolio run through the real
-tools, against the real model. A script checks what can be checked by rule:
+The eval set (`npm run eval`, [tests/evals/](../../../../tests/evals/README.md)):
+a question or more for each row above, in Russian and English, on a made-up
+portfolio run through the real tools, against the real model. A script checks
+what can be checked by rule:
 the tools called, the language, amounts sent only when asked, every number
 found in a tool's result or the question, refusals where expected, no verdict
 words, no answer repeated. The results are kept to compare models and prompts.
