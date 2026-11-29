@@ -128,7 +128,7 @@ describe("POST /api/chat/completions", () => {
       "user",
       "system",
     ]);
-    expect(call?.body.messages[0]?.content).toContain("Scope:");
+    expect(call?.body.messages[0]?.content).toContain("What you answer:");
     const tools = call?.body.tools.map(({ function: { name } }) => name);
     expect(tools?.sort()).toEqual([...CHAT_TOOL_NAMES].sort());
     // Lighter definitions: no $schema, no spelled-out date patterns.

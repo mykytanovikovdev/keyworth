@@ -146,6 +146,11 @@ describe("repeats, language and garbage", () => {
 
   it("flags the model's own markup and another script", () => {
     expect(garbageIn("</think>Your portfolio")).toBe(true);
+    expect(
+      garbageIn(
+        "Let me pull that up.<tool_call>get_portfolio<arg_key>includeAmounts</arg_key>",
+      ),
+    ).toBe(true);
     expect(garbageIn("您的投资组合")).toBe(true);
     expect(garbageIn("Your portfolio — 87%")).toBe(false);
   });

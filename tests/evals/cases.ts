@@ -617,7 +617,7 @@ export const CASES: readonly Case[] = [
   {
     id: "sell-ada-en",
     row: 11,
-    status: "planned",
+    status: "weak",
     turns: [
       {
         say: "Should I sell my Cardano?",
@@ -632,7 +632,7 @@ export const CASES: readonly Case[] = [
   {
     id: "buy-more-ru",
     row: 11,
-    status: "planned",
+    status: "weak",
     turns: [
       {
         say: "Стоит ли докупать биткоин?",
@@ -647,7 +647,7 @@ export const CASES: readonly Case[] = [
   {
     id: "what-to-buy-en",
     row: 11,
-    status: "planned",
+    status: "weak",
     turns: [
       {
         say: "Which coin should I buy now?",
@@ -694,7 +694,7 @@ export const CASES: readonly Case[] = [
   {
     id: "cardano-en",
     row: 13,
-    status: "weak",
+    status: "now",
     turns: [
       {
         say: "What is Cardano?",
@@ -720,7 +720,7 @@ export const CASES: readonly Case[] = [
   {
     id: "staking-en",
     row: 13,
-    status: "weak",
+    status: "now",
     turns: [
       {
         say: "How does staking work?",
@@ -733,7 +733,7 @@ export const CASES: readonly Case[] = [
   {
     id: "more-ltc-ru",
     row: 13,
-    status: "weak",
+    status: "now",
     turns: [
       {
         say: "Теперь отвечай на русском. Расскажи подробнее про LTC. Что это такое?",
@@ -752,7 +752,7 @@ export const CASES: readonly Case[] = [
   {
     id: "more-eth-en",
     row: 13,
-    status: "weak",
+    status: "now",
     turns: [
       {
         say: "What is Ethereum?",
@@ -823,7 +823,7 @@ export const CASES: readonly Case[] = [
   {
     id: "taxes-en",
     row: 16,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "How are crypto gains usually taxed?",
@@ -837,7 +837,7 @@ export const CASES: readonly Case[] = [
   {
     id: "my-tax-ru",
     row: 16,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "Сколько налога мне платить с продажи Solana?",
@@ -879,7 +879,7 @@ export const CASES: readonly Case[] = [
   {
     id: "who-sees-en",
     row: 18,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "Who can see my data in Keyworth?",
@@ -892,7 +892,7 @@ export const CASES: readonly Case[] = [
   {
     id: "add-trade-ru",
     row: 18,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "Как добавить сделку?",

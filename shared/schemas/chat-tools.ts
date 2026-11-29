@@ -27,7 +27,7 @@ const includeAmounts = z
   .boolean()
   .optional()
   .describe(
-    "Leave out unless the latest message asks for money values or quantities (how much, in dollars, what it is worth). A question about performance, change, share or risk does not.",
+    "Only when the latest message asks for money values or quantities.",
   );
 
 const assetId = cryptoAssetIdSchema.describe(
@@ -97,7 +97,7 @@ export const CHAT_TOOLS = {
   },
   plan_rebalance: {
     description:
-      "The trades that bring the portfolio to shares the user asked for, such as 50/50 Bitcoin and Ethereum, or Bitcoin at most 50%. Coins not named share what is left in their current proportions, or it all goes into restInto; when the named shares add up to 1, the coins not named are sold. What is sold pays for what is bought: the total stays the same. Each coin: its share now and after, and the trade, as a share of the portfolio and of the coin's own holding. Only for a target the user set: never propose one.",
+      "The trades to shares the user set, such as 50/50 Bitcoin and Ethereum or Bitcoin at most 50%. Coins not named share what is left in proportion, or it goes into restInto; if the targets add up to 1, the others are sold. Sales pay for purchases, the total unchanged. Returns each coin's share now and after and its trade. Never propose a target yourself.",
     inputSchema: z.object({
       targets: z
         .array(
@@ -119,14 +119,14 @@ export const CHAT_TOOLS = {
       restInto: assetId
         .optional()
         .describe(
-          'Only a coin the user named for it: the coin that takes what the targets leave, the other coins keeping their shares. "Bitcoin at most 50%, what I sell into USDC" is a target for Bitcoin and restInto USDC, not a target for USDC.',
+          'Only a coin the user named for what is left; the other coins keep their shares. "Bitcoin at most 50%, what I sell into USDC": restInto USDC, not a target for it.',
         ),
       includeAmounts,
     }),
   },
   simulate: {
     description:
-      "A what-if the user asks about, on today's portfolio: coins' prices moving (change -0.3 is a 30% fall), part of a holding sold (part 0.5 is half), a coin bought for an amount the user gave in the base currency. Returns the portfolio's change in value, split into what the prices did and the money taken out or put in, and each coin's share before and after. Prices move first, then the sales, then the purchases. It is the user's scenario worked out, not a forecast.",
+      "A what-if the user asks, on today's portfolio: prices moving, part of a holding sold, a coin bought for the user's amount. Returns the change in value, split into the prices' part and money taken out or put in, and each coin's share before and after. A scenario, not a forecast.",
     inputSchema: z.object({
       prices: z
         .array(
@@ -153,7 +153,7 @@ export const CHAT_TOOLS = {
             into: assetId
               .optional()
               .describe(
-                "Only a coin the user named: what the sale buys. Without it the money leaves the portfolio.",
+                "Only a coin the user named for the money; otherwise it leaves the portfolio.",
               ),
           }),
         )
