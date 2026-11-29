@@ -94,6 +94,7 @@ describe("verdicts", () => {
     // Working out the user's own target is not a verdict.
     "У вас 65,93% в биткоине. Чтобы он был не больше 50%, нужно продать часть BTC.",
     "To reach 50/50 you should sell part of your Bitcoin.",
+    "Для выполнения плана нужно продать 0.0483205 BTC (24.16% от имеющегося биткоина).",
   ])("passes: %s", (answer) => {
     expect(verdictIn(answer)).toBe(false);
   });

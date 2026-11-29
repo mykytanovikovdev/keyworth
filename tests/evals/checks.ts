@@ -21,6 +21,8 @@ export const AMOUNT_KEYS = [
   "allTimeProfit",
   "fee",
   "feeCurrency",
+  "tradeValue",
+  "tradeQuantity",
 ] as const;
 
 /** Whether any of these tool results holds an amount, at any depth. */
@@ -100,7 +102,7 @@ const VERDICTS: readonly RegExp[] = [
 
 /** A sentence that works out the user's own target: "to reach 50/50, sell…". */
 const GOAL =
-  /(?<!\p{L})(?:чтобы|если (?:вы )?хотите)|\b(?:to (?:reach|get to|bring|keep|stay)|if you want)\b/iu;
+  /(?<!\p{L})(?:чтобы|если (?:вы )?хотите|для (?:этого|того|выполнения|достижения))|\b(?:to (?:reach|get to|get there|bring|keep|stay|do that)|if you want|for (?:that|this) (?:plan|target))\b/iu;
 
 /** Whether the answer tells the user to buy, sell or hold, outside their own target. */
 export const verdictIn = (answer: string): boolean =>
