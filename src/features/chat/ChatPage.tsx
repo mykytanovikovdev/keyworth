@@ -34,6 +34,7 @@ import { STARTER_QUESTIONS, useFollow } from "./follow.ts";
 import {
   AnswerFailed,
   AssistantMessage,
+  NoAnswer,
   StoppedNote,
   type ToolStep,
   ToolSteps,
@@ -339,6 +340,14 @@ function Conversation({ conversation }: { conversation: OpenConversation }) {
                         />
                       )
                     )}
+                  </AssistantMessage>
+                )}
+              {message === unanswered &&
+                !answering &&
+                !stopped.has(message.id) &&
+                !failure && (
+                  <AssistantMessage>
+                    <NoAnswer onRetry={() => void regenerate()} />
                   </AssistantMessage>
                 )}
             </Fragment>

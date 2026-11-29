@@ -28,7 +28,7 @@ question ─► Chat (@ai-sdk/react) ─► DirectChatTransport ─► ToolLoopA
 
 | File                         | Role                                                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `ChatPage.tsx`               | `/chat`, a new chat, and `/chat/<id>`, a kept one; Stop, refusals, today's limit, saving notices                          |
+| `ChatPage.tsx`               | `/chat`, a new chat, and `/chat/<id>`, a kept one; Stop, refusals, a question left unanswered, the day's limit            |
 | `agent.ts`                   | The agent (`ToolLoopAgent`, ≤ 6 steps, no retries), for the page and the eval set                                         |
 | `conversation.ts`            | The open conversation: the agent on this page's model client, saved as it goes                                            |
 | `chat-session.ts`            | When the conversation starts over (New chat, locking), without loading the AI SDK                                         |

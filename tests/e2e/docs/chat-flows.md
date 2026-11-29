@@ -24,6 +24,10 @@ stored encrypted through the form; only the model is answered in the browser
 - **Stop and New chat:** an answer still streaming stops with "You stopped
   this answer."; New chat on the chat's own page starts over with nothing of
   the last conversation.
+- **A kept question without an answer:** the page is left while the answer is
+  on its way; the chat, opened again from the menu, says "No answer came to
+  this question.", and Ask again asks it once more and shows the answer, the
+  question still there once.
 - **Refusals:** a 502 says the AI isn't answering, and Try again asks again
   and shows the answer; a 429 `budget` says the chat is back at the reset time
   and disables the box.
@@ -75,4 +79,4 @@ is after a scroll use `settled`, as some engines scroll smoothly. Ask with
 a test that checks the question is gone: the empty chat shows it as a
 suggestion.
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-11-29
