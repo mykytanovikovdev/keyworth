@@ -61,10 +61,11 @@ the answers' quality (the eval set).
   tokens and 60 seconds.
 - **The day's spending is bounded** for all users together, below Workers AI's
   free allowance.
-- **The chat stays on its subject.** The system prompt limits it to the user's
-  portfolio, the markets and financial ideas; anything else gets a one-sentence
-  refusal. Asked by hand on the real model in Russian and English (2026-11-25);
-  the eval set of phase 9 will keep asking.
+- **The chat stays on its subject.** The system prompt (0.3) limits it to the
+  user's portfolio, coins, markets and financial ideas in general, and short
+  facts about Keyworth; anything else gets a one-sentence refusal. Checked by
+  the eval set ([tests/evals](../../../tests/evals/README.md)), row 19 of the
+  capability map.
 
 ## Decisions and alternatives
 
@@ -110,4 +111,4 @@ guards fails a test.
 - Never log inside the route beyond `describeError` and a status; never pass
   the browser's body on, only `messages`.
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-11-29
