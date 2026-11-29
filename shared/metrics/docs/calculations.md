@@ -18,6 +18,7 @@ and exchange rates come in as parameters.
 | `history.ts`    | `portfolioHistory`, `periodGain`: value and money moved per day; what was made      |
 | `risk.ts`       | Returns, period change, maximum drawdown, volatility, correlation (`number`s)       |
 | `arithmetic.ts` | The chat's `calculate`: difference, ratio, percentage change, sum, on decimals      |
+| `rebalance.ts`  | The chat's `plan_rebalance`: values after reaching the user's target shares         |
 
 Transactions are applied in time order. At the same moment, what adds units
 (buy, transfer in, income) comes before a split, and a split before what takes

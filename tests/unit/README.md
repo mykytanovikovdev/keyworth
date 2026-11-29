@@ -23,7 +23,9 @@ Covered now:
   ([src/features/chat/docs/tools-and-minimization.md](../../src/features/chat/docs/tools-and-minimization.md));
   `calculate` computing only with figures the conversation holds, and which
   those are (`figures.test.ts`; the arithmetic itself in
-  `metrics/arithmetic.test.ts`);
+  `metrics/arithmetic.test.ts`); `plan_rebalance`, its amounts only when asked
+  and the rest only into a coin the user named (the arithmetic in
+  `metrics/rebalance.test.ts`);
   which messages go to the model within the server's limit. Kept chats: what is
   saved and what is not (no tool result), reading back, size, titles, merging;
   saving in order, creating once, gone and full; deleting with Undo

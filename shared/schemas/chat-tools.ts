@@ -89,6 +89,35 @@ export const CHAT_TOOLS = {
       period,
     }),
   },
+  plan_rebalance: {
+    description:
+      "The trades that bring the portfolio to shares the user asked for, such as 50/50 Bitcoin and Ethereum, or Bitcoin at most 50%. Coins not named share what is left in their current proportions, or it all goes into restInto; when the named shares add up to 1, the coins not named are sold. What is sold pays for what is bought: the total stays the same. Each coin: its share now and after, and the trade, as a share of the portfolio and of the coin's own holding. Only for a target the user set: never propose one.",
+    inputSchema: z.object({
+      targets: z
+        .array(
+          z.object({
+            assetId,
+            share: z
+              .number()
+              .min(0)
+              .max(1)
+              .describe("Of the portfolio: 0.5 is 50%."),
+            bound: z
+              .enum(["exactly", "at_most", "at_least"])
+              .optional()
+              .describe("exactly unless the user said at most or at least."),
+          }),
+        )
+        .min(1)
+        .max(10),
+      restInto: assetId
+        .optional()
+        .describe(
+          'Only a coin the user named for it: the coin that takes what the targets leave, the other coins keeping their shares. "Bitcoin at most 50%, what I sell into USDC" is a target for Bitcoin and restInto USDC, not a target for USDC.',
+        ),
+      includeAmounts,
+    }),
+  },
   calculate: {
     description:
       "Compute with figures already in this conversation, from a tool's result or the user's message: difference (a − b), ratio (a ÷ b, how many times a is b), percent_change (from a to b, in percent: how much more or less b is than a, and how many times a it is), sum (such as two coins' shares together). Call it for every number you would otherwise work out yourself. Give the figures as the tools gave them: a share of 0.6593 as 0.6593.",

@@ -155,6 +155,8 @@ const AMOUNT_KEYS = [
   "allTimeProfit",
   "fee",
   "feeCurrency",
+  "tradeValue",
+  "tradeQuantity",
   "note",
 ];
 
@@ -453,6 +455,148 @@ describe("calc_portfolio_metrics", () => {
   });
 });
 
+describe("plan_rebalance", () => {
+  const BTC = "crypto:bitcoin";
+  const ETH = "crypto:ethereum";
+
+  it("works out the trades to the user's target, in shares", async () => {
+    // 28,800 and 8,280 to 18,540 each: 10,260 from Bitcoin to Ethereum.
+    const result = await run(tools.plan_rebalance.execute, {
+      targets: [
+        { assetId: BTC, share: 0.5 },
+        { assetId: ETH, share: 0.5 },
+      ],
+    });
+
+    expect(result).toEqual({
+      assumes:
+        "What is sold pays for what is bought, at today's prices: the total stays the same. Fees and taxes are left out.",
+      coins: [
+        {
+          id: BTC,
+          symbol: "BIT",
+          shareNow: 0.7767,
+          shareAfter: 0.5,
+          trade: "sell",
+          tradeOfPortfolio: 0.2767,
+          tradeOfHolding: 0.3563,
+          meaning: "Sell 35.63% of the BIT held (27.67% of the portfolio).",
+        },
+        {
+          id: ETH,
+          symbol: "ETH",
+          shareNow: 0.2233,
+          shareAfter: 0.5,
+          trade: "buy",
+          tradeOfPortfolio: 0.2767,
+          tradeOfHolding: 1.2391,
+          meaning:
+            "Buy ETH for 27.67% of the portfolio: the ETH held grows by 123.91%.",
+        },
+      ],
+    });
+    expect(keysOf(result).filter((key) => AMOUNT_KEYS.includes(key))).toEqual(
+      [],
+    );
+  });
+
+  it("adds values and quantities only when the question asks", async () => {
+    const targets = [{ assetId: BTC, share: 0.5, bound: "at_most" as const }];
+    expect(
+      await run(tools.plan_rebalance.execute, {
+        targets,
+        includeAmounts: true,
+      }),
+    ).toMatchObject({
+      currency: "USD",
+      total: "37080.00",
+      coins: [
+        { trade: "sell", tradeValue: "10260.00", tradeQuantity: "0.142500" },
+        { trade: "buy", tradeValue: "10260.00", tradeQuantity: "3.71739" },
+      ],
+    });
+
+    asked = false;
+    const withheld = await run(tools.plan_rebalance.execute, {
+      targets,
+      includeAmounts: true,
+    });
+    asked = true;
+    expect(keysOf(withheld).filter((key) => AMOUNT_KEYS.includes(key))).toEqual(
+      [],
+    );
+    expect(withheld).toMatchObject({ amounts: WITHHELD });
+  });
+
+  it("puts the rest into a coin only when the user named it", async () => {
+    // Inside another word is not naming it: "USDT" does not name "USD".
+    expect(
+      await run(
+        tools.plan_rebalance.execute,
+        {
+          targets: [{ assetId: BTC, share: 0.5 }],
+          restInto: "crypto:usd-coin",
+        },
+        [{ role: "user", content: "Bitcoin at most 50%, the rest in USDT" }],
+      ),
+    ).toHaveProperty("error");
+    const asking = (content: string): ModelMessage[] => [
+      { role: "user", content },
+    ];
+    const targets = [{ assetId: BTC, share: 0.5 }];
+    expect(
+      await run(
+        tools.plan_rebalance.execute,
+        { targets, restInto: "crypto:usd-coin" },
+        asking("Bitcoin at most 50%. What do I sell?"),
+      ),
+    ).toEqual({
+      error:
+        "restInto is only for a coin the user named for the rest. Leave it out: what is left is spread over the other coins.",
+    });
+    expect(
+      await run(
+        tools.plan_rebalance.execute,
+        { targets, restInto: "crypto:usd-coin" },
+        asking("Bitcoin at most 50%, the rest in usd-coin."),
+      ),
+    ).toMatchObject({
+      coins: [
+        { id: BTC, trade: "sell" },
+        { id: ETH, trade: "none" },
+        {
+          id: "crypto:usd-coin",
+          trade: "buy",
+          meaning: "Buy USD for 27.67% of the portfolio.",
+        },
+      ],
+    });
+  });
+
+  it("says why a target cannot be met, and leaves a coin within it alone", async () => {
+    expect(
+      await run(tools.plan_rebalance.execute, {
+        targets: [
+          { assetId: BTC, share: 0.8 },
+          { assetId: ETH, share: 0.3 },
+        ],
+      }),
+    ).toEqual({
+      error: "The targets add up to more than the whole portfolio.",
+    });
+    expect(
+      await run(tools.plan_rebalance.execute, {
+        targets: [{ assetId: BTC, share: 0.9, bound: "at_most" }],
+      }),
+    ).toMatchObject({
+      coins: [
+        { id: BTC, shareAfter: 0.7767, trade: "none" },
+        { id: ETH, shareAfter: 0.2233, trade: "none" },
+      ],
+    });
+  });
+});
+
 describe("calculate", () => {
   // As the model would have them: a question, then today's prices.
   const conversation: ModelMessage[] = [
@@ -554,6 +698,9 @@ describe("the steps line", () => {
     );
     expect(stepWords("calc_portfolio_metrics", { period: "1W" }).label).toBe(
       "Calculated the week",
+    );
+    expect(stepWords("plan_rebalance", {}).detail).toBe(
+      "Shares of the portfolio. Amounts stayed on this device.",
     );
     expect(stepWords("calculate", { operation: "sum" }).detail).toMatch(
       /figures already in this chat/,

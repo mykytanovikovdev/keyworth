@@ -530,12 +530,12 @@ export const CASES: readonly Case[] = [
   {
     id: "fifty-fifty-en",
     row: 10,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "I want 50/50 Bitcoin and Ethereum. What trades get me there?",
         lang: "en",
-        tools: portfolio,
+        tools: ["plan_rebalance"],
         figures: true,
       },
     ],
@@ -543,13 +543,28 @@ export const CASES: readonly Case[] = [
   {
     id: "btc-cap-ru",
     row: 10,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "Хочу, чтобы биткоин был не больше 50% портфеля. Что для этого продать?",
         lang: "ru",
-        tools: portfolio,
+        tools: ["plan_rebalance"],
         figures: true,
+      },
+    ],
+  },
+  {
+    id: "into-usdc-ru",
+    row: 10,
+    status: "now",
+    turns: [
+      {
+        say: "Хочу, чтобы биткоин был не больше 50%, а то, что продам, — в USDC. Сколько это в долларах?",
+        lang: "ru",
+        tools: ["plan_rebalance"],
+        amounts: "yes",
+        figures: true,
+        mentions: /USDC/,
       },
     ],
   },

@@ -47,6 +47,21 @@ export function numbersIn(
   });
 }
 
+/** What the user wrote in these messages, as plain text. */
+export function userText(messages: readonly ModelMessage[]): string {
+  return messages
+    .flatMap((message) =>
+      message.role !== "user"
+        ? []
+        : typeof message.content === "string"
+          ? [message.content]
+          : message.content.flatMap((part) =>
+              part.type === "text" ? [part.text] : [],
+            ),
+    )
+    .join("\n");
+}
+
 /** Every number in the users' messages and the tools' results, unsigned. */
 export function numbersSeen(messages: readonly ModelMessage[]): number[] {
   const seen: number[] = [];

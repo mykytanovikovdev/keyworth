@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { arithmetic, decimalOf } from "../../../shared/metrics/arithmetic.ts";
+import { isTrade, rebalance } from "../../../shared/metrics/rebalance.ts";
 import type {
   PricePoint,
   PriceSeries,
@@ -21,13 +22,14 @@ import {
   type Decimal,
   decimal,
   toNumber,
+  ZERO,
 } from "../../../shared/money/decimal.ts";
 import { CHAT_TOOLS } from "../../../shared/schemas/chat-tools.ts";
 import { firstDaysOf } from "../portfolio/inputs.ts";
 import { type Period, periodStart } from "../portfolio/summary.ts";
 import { searchCoins } from "../transactions/market.ts";
 import type { ChatData } from "./chat-data.ts";
-import { isSeen, numbersSeen } from "./figures.ts";
+import { isSeen, numbersSeen, userText } from "./figures.ts";
 
 /*
  * The chat's tools, run in the browser on the decrypted data: thin wrappers
@@ -125,6 +127,57 @@ function coinStart(
 /** In place of the amounts the model asked for and the user did not. */
 export const WITHHELD =
   "Not sent: the user's latest message does not ask for amounts. Answer with shares and changes.";
+
+/** Why a rebalancing has no answer, as the model is told. */
+const NOT_REBALANCED = {
+  empty: "Nothing to rebalance: no coin held has a price today.",
+  twice: "A coin is named twice in the targets.",
+  over: "The targets add up to more than the whole portfolio.",
+  nothing_left:
+    "The targets leave part of the portfolio to no coin: name the coins that should take it, or set restInto.",
+  rest_named: "restInto is one of the targets: name it in one place only.",
+  rest_short:
+    "The coins not named already hold more than the targets leave for them: lower a target or name those coins.",
+  rest_unnamed:
+    "restInto is only for a coin the user named for the rest. Leave it out: what is left is spread over the other coins.",
+} as const;
+
+const LETTER_OR_DIGIT = /[\p{L}\d]/u;
+
+/** Whether the text holds the phrase as words of its own, not inside one. */
+function holds(text: string, phrase: string): boolean {
+  const haystack = text.toLowerCase();
+  const needle = phrase.trim().toLowerCase();
+  if (needle === "") return false;
+  for (
+    let at = haystack.indexOf(needle);
+    at !== -1;
+    at = haystack.indexOf(needle, at + 1)
+  ) {
+    const before = haystack[at - 1] ?? " ";
+    const after = haystack[at + needle.length] ?? " ";
+    if (!LETTER_OR_DIGIT.test(before) && !LETTER_OR_DIGIT.test(after)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Whether the user's own words name the coin, by ticker, name or id. */
+const named = (
+  text: string,
+  coin: { id: string; symbol: string; name: string },
+) =>
+  [coin.symbol, coin.name, coin.id.split(":")[1] ?? ""].some((each) =>
+    holds(text, each),
+  );
+
+/** "0.2416" → "24.16%". */
+const percent = (share: number | null) =>
+  `${String(Math.round((share ?? 0) * 10_000) / 100)}%`;
+
+const REBALANCE_ASSUMES =
+  "What is sold pays for what is bought, at today's prices: the total stays the same. Fees and taxes are left out.";
 
 /** Eight significant digits: more than any figure here is known to. */
 const computed = (value: Decimal) => Number(value.toPrecision(8));
@@ -388,6 +441,112 @@ export function chatTools(
           to: data.today,
           coins,
           correlations,
+        };
+      },
+    }),
+
+    plan_rebalance: tool({
+      ...CHAT_TOOLS.plan_rebalance,
+      execute: async (
+        { targets, restInto, includeAmounts: wanted = false },
+        { messages },
+      ) => {
+        const includeAmounts = wanted && amountsAsked();
+        const data = await load();
+        if (data.records.length === 0) {
+          return { note: "The user has no transactions yet." };
+        }
+        // Where the money goes is the user's choice: the model picking a coin
+        // for it would be a recommendation.
+        if (
+          restInto !== undefined &&
+          !named(userText(messages), data.assetOf(restInto))
+        ) {
+          return { error: NOT_REBALANCED.rest_unnamed };
+        }
+        // The period does not matter here: today's values are the same in each.
+        const summary = await data.summary("1W");
+        const held = summary.holdings.flatMap(({ assetId, value, quantity }) =>
+          value?.gt(ZERO) ? [{ assetId, value, quantity }] : [],
+        );
+        const result = rebalance(
+          held,
+          targets.map(({ assetId, share, bound = "exactly" }) => ({
+            assetId,
+            share: decimalOf(share),
+            bound,
+          })),
+          restInto,
+        );
+        if (!result.ok) return { error: NOT_REBALANCED[result.reason] };
+        const { total } = result;
+        // A coin bought from nothing needs today's price for its quantity.
+        const unheld = result.coins
+          .map(({ assetId }) => assetId)
+          .filter((id) => !held.some(({ assetId }) => assetId === id));
+        if (includeAmounts && unheld.length > 0) await data.quotes(unheld);
+        const coins = result.coins.map(({ assetId, before, after }) => {
+          const move = after.minus(before);
+          const trade = !isTrade(move, total)
+            ? "none"
+            : move.gt(ZERO)
+              ? "buy"
+              : "sell";
+          const holding = held.find((each) => each.assetId === assetId);
+          const quote = data.quote(assetId);
+          const rate = quote && rateOf(data.money, quote.currency, data.today);
+          const unitPrice = holding
+            ? holding.value.div(holding.quantity)
+            : quote && rate
+              ? quote.price.times(rate)
+              : null;
+          const { symbol } = data.assetOf(assetId);
+          const ofPortfolio = ratio(toNumber(move.abs().div(total)));
+          const ofHolding = holding
+            ? ratio(toNumber(move.abs().div(before)))
+            : null;
+          // A sentence for each trade: the development model read "buy
+          // 187% of the holding" as "it grows by 87%".
+          const meaning =
+            trade === "sell"
+              ? after.eq(ZERO)
+                ? `Sell all the ${symbol} held (${percent(ofPortfolio)} of the portfolio).`
+                : `Sell ${percent(ofHolding)} of the ${symbol} held (${percent(ofPortfolio)} of the portfolio).`
+              : trade === "buy"
+                ? holding
+                  ? `Buy ${symbol} for ${percent(ofPortfolio)} of the portfolio: the ${symbol} held grows by ${percent(ofHolding)}.`
+                  : `Buy ${symbol} for ${percent(ofPortfolio)} of the portfolio.`
+                : null;
+          return {
+            id: assetId,
+            symbol,
+            shareNow: ratio(toNumber(before.div(total))),
+            shareAfter: ratio(toNumber(after.div(total))),
+            trade,
+            ...(trade !== "none" && {
+              tradeOfPortfolio: ofPortfolio,
+              ...(holding && { tradeOfHolding: ofHolding }),
+              meaning,
+              ...(includeAmounts && {
+                tradeValue: money(move.abs()),
+                ...(unitPrice?.gt(ZERO) && {
+                  tradeQuantity: move.abs().div(unitPrice).toPrecision(6),
+                }),
+              }),
+            }),
+          };
+        });
+        return {
+          assumes: REBALANCE_ASSUMES,
+          coins,
+          ...(wanted && !includeAmounts && { amounts: WITHHELD }),
+          ...(includeAmounts && {
+            currency: data.baseCurrency,
+            total: money(total),
+          }),
+          ...(!summary.complete && {
+            note: "Some coins have no price today: they are left out.",
+          }),
         };
       },
     }),
