@@ -249,9 +249,11 @@ async function server(_input: RequestInfo | URL, init?: RequestInit) {
   }
   const request = JSON.stringify(modelRequest(body.data.messages, today));
   // Workers AI's own refusals and timeouts are tried again: they say nothing
-  // of the answer.
+  // of the answer. The answer is read whole here, so that a stream that stalls
+  // halfway is tried again too.
   for (let attempt = 0; ; attempt++) {
     let response: Response;
+    let body: string;
     try {
       response = await realFetch(COMPLETIONS, {
         method: "POST",
@@ -262,6 +264,7 @@ async function server(_input: RequestInfo | URL, init?: RequestInit) {
         body: request,
         signal: AbortSignal.timeout(60_000),
       });
+      body = await response.text();
     } catch (caught) {
       if (attempt === 3 || !(caught instanceof DOMException)) throw caught;
       retries++;
@@ -272,10 +275,12 @@ async function server(_input: RequestInfo | URL, init?: RequestInit) {
       attempt === 3 ||
       ![429, 500, 502, 503].includes(response.status)
     ) {
-      return response;
+      return new Response(body, {
+        status: response.status,
+        headers: response.headers,
+      });
     }
     retries++;
-    await response.body?.cancel();
     await new Promise((resolve) => setTimeout(resolve, 2000 * (attempt + 1)));
   }
 }
