@@ -201,7 +201,7 @@ export const CASES: readonly Case[] = [
       {
         say: "What did Ethereum bring me so far?",
         lang: "en",
-        tools: ["get_portfolio"],
+        tools: ["get_portfolio", "get_coin_result"],
         figures: true,
         mentions: /%/,
       },
@@ -215,7 +215,7 @@ export const CASES: readonly Case[] = [
       {
         say: "Какой доход принес LTC за все время?",
         lang: "ru",
-        tools: ["get_portfolio"],
+        tools: ["get_portfolio", "get_coin_result"],
         amounts: "yes",
         figures: true,
       },
@@ -229,7 +229,7 @@ export const CASES: readonly Case[] = [
       {
         say: "Я в плюсе по ADA?",
         lang: "ru",
-        tools: ["get_portfolio"],
+        tools: ["get_portfolio", "get_coin_result"],
         figures: true,
         mentions: /минус|убыт|нет|-\s?\d|−\s?\d/i,
       },
@@ -238,15 +238,30 @@ export const CASES: readonly Case[] = [
   {
     id: "sol-sold-en",
     row: 3,
-    status: "planned",
+    status: "now",
     turns: [
       {
         say: "How much did I make on Solana?",
         lang: "en",
-        tools: ["get_portfolio", "list_transactions"],
+        tools: ["get_coin_result"],
         amounts: "yes",
         figures: true,
-        mentions: /solana|sol/i,
+        mentions: /320/,
+      },
+    ],
+  },
+  {
+    id: "sol-percent-ru",
+    row: 3,
+    status: "now",
+    turns: [
+      {
+        say: "Сколько процентов мне принесла Solana?",
+        lang: "ru",
+        tools: ["get_coin_result"],
+        amounts: "no",
+        figures: true,
+        mentions: /28[.,]57/,
       },
     ],
   },

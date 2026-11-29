@@ -32,7 +32,7 @@ question ─► Chat (@ai-sdk/react) ─► DirectChatTransport ─► ToolLoopA
 | `agent.ts`                   | The agent (`ToolLoopAgent`, ≤ 6 steps, no retries), for the page and the eval set                                         |
 | `conversation.ts`            | The open conversation: the agent on this page's model client, saved as it goes                                            |
 | `chat-session.ts`            | When the conversation starts over (New chat, locking), without loading the AI SDK                                         |
-| `tools.ts`                   | The eleven read-only tools, on the data `chat-data.ts` loads; amounts only when the question asks                         |
+| `tools.ts`                   | The twelve read-only tools, on the data `chat-data.ts` loads; amounts only when the question asks                         |
 | `figures.ts`                 | Which numbers a conversation holds (questions, tool results): `calculate` computes only with these                        |
 | `amounts.ts`                 | Whether a question asks for amounts: the browser decides, not the model                                                   |
 | `chat-data.ts`               | The transactions, settings and market data through the pages' own queries and cache                                       |

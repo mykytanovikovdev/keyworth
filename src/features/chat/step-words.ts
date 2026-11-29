@@ -88,6 +88,18 @@ export function stepWords(name: ChatToolName, input: PartialInput): ToolStep {
         "Comparing the coins",
         "Change, volatility, the largest drop and correlation. Nothing about your portfolio.",
       );
+    case "get_coin_result":
+      return asked(input, "includeAmounts")
+        ? words(
+            "Looked at a coin's result, with amounts",
+            "Looking at a coin's result",
+            "Amounts included, as you asked.",
+          )
+        : words(
+            "Looked at a coin's result",
+            "Looking at a coin's result",
+            "Shares of what you put in, and the days of the trades. Amounts stayed on this device.",
+          );
     case "plan_rebalance":
       return asked(input, "includeAmounts")
         ? words(

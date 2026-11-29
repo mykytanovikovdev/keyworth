@@ -27,19 +27,20 @@ how the figures are computed, in
    steps line shows each call and what the AI received from it
    (`step-words.ts`).
 
-| Tool                     | Sends by default                                                                                                                                                                          | Adds with `includeAmounts`                                                                         |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `search_asset`           | Coins found by name or ticker: id, ticker, name                                                                                                                                           | —                                                                                                  |
-| `get_portfolio`          | The period's dates and change; each coin held: share, price change over the period, the gain or loss on it against its cost                                                               | Quantities, values, average cost, unrealized profit; the total, the period's gain, all-time profit |
-| `list_transactions`      | Newest first: day, kind, coin, price per coin and its currency; how many match                                                                                                            | Quantities; fees and their currency                                                                |
-| `get_prices`             | Today's price of each coin asked, in the base currency, and when the prices are from                                                                                                      | —                                                                                                  |
-| `get_price_history`      | A coin's change, high and low over a period, and up to 30 of its daily prices; "All" is since the first transaction of the coin, a year for one never held                                | —                                                                                                  |
-| `calc_portfolio_metrics` | The period's change, largest drop and volatility; each coin's share and price change                                                                                                      | —                                                                                                  |
-| `compare_assets`         | 2–5 coins: change, volatility, largest drop, and their correlations                                                                                                                       | —                                                                                                  |
-| `plan_rebalance`         | For a target the user set: each coin's share now and after, the trade as a share of the portfolio and of its holding, a sentence for each, and what it assumes                            | Each trade's value and quantity; the total                                                         |
-| `simulate`               | A what-if the user asks: the portfolio's change in value, split into the prices' part and money taken out or put in, a sentence saying which is which, each coin's share before and after | Each coin's value after; the totals before and after, the money taken out                          |
-| `convert_currency`       | A figure already in the conversation in another currency, at the latest daily rate, with the rate and a sentence                                                                          | —                                                                                                  |
-| `calculate`              | A difference, ratio, percentage change or sum of figures already in the conversation, and the figures it took                                                                             | —                                                                                                  |
+| Tool                     | Sends by default                                                                                                                                                                                       | Adds with `includeAmounts`                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `search_asset`           | Coins found by name or ticker: id, ticker, name                                                                                                                                                        | —                                                                                                  |
+| `get_portfolio`          | The period's dates and change; each coin held: share, price change over the period, the gain or loss on it against its cost                                                                            | Quantities, values, average cost, unrealized profit; the total, the period's gain, all-time profit |
+| `list_transactions`      | Newest first: day, kind, coin, price per coin and its currency; how many match                                                                                                                         | Quantities; fees and their currency                                                                |
+| `get_prices`             | Today's price of each coin asked, in the base currency, and when the prices are from                                                                                                                   | —                                                                                                  |
+| `get_price_history`      | A coin's change, high and low over a period, and up to 30 of its daily prices; "All" is since the first transaction of the coin, a year for one never held                                             | —                                                                                                  |
+| `calc_portfolio_metrics` | The period's change, largest drop and volatility; each coin's share and price change                                                                                                                   | —                                                                                                  |
+| `compare_assets`         | 2–5 coins: change, volatility, largest drop, and their correlations                                                                                                                                    | —                                                                                                  |
+| `get_coin_result`        | One coin, held or sold off: its whole result as a share of what was put into it, split into realized, unrealized and income; the days of its first and last trade, how many buys and sells; a sentence | What was put in, realized and unrealized profit, income, the whole profit                          |
+| `plan_rebalance`         | For a target the user set: each coin's share now and after, the trade as a share of the portfolio and of its holding, a sentence for each, and what it assumes                                         | Each trade's value and quantity; the total                                                         |
+| `simulate`               | A what-if the user asks: the portfolio's change in value, split into the prices' part and money taken out or put in, a sentence saying which is which, each coin's share before and after              | Each coin's value after; the totals before and after, the money taken out                          |
+| `convert_currency`       | A figure already in the conversation in another currency, at the latest daily rate, with the rate and a sentence                                                                                       | —                                                                                                  |
+| `calculate`              | A difference, ratio, percentage change or sum of figures already in the conversation, and the figures it took                                                                                          | —                                                                                                  |
 
 Ratios are rounded to four places (a percentage to one decimal), money to two,
 prices to six significant digits. Prices and histories are converted to the
@@ -94,8 +95,8 @@ base currency at each day's rate; a day without a rate is left out.
 - **The gain or loss on a coin goes as a ratio to its cost** (`allTimeReturn`, the
   portfolio page's "Profit / loss" in percent). Without it, "What did LTC bring
   me?" had no figure to answer with, and the model gave the coin's price change
-  instead (2026-11-25). It covers what is held now; what was sold is in the
-  all-time profit, an amount.
+  instead (2026-11-25). It covers what is held now; a coin's whole result,
+  what was sold included, is `get_coin_result`'s.
 - **Prices in the base currency**, at each day's rate, so the model never
   mixes currencies in one answer.
 - **Words, not the model, decide about amounts.** The development model asked for
@@ -115,6 +116,11 @@ base currency at each day's rate; a day without a rate is left out.
   figure counts as seen as the model fairly writes it: rounded to the places it
   shows, a share as a percentage or the other way; whole numbers up to 100 pass
   (halves, counts).
+- **A coin's whole result is a share of the money put into it** (every
+  purchase with its fee), not of its cost today: a coin sold off entirely has
+  no cost left, and "What did Solana bring me?" was answered "I don't see
+  Solana" (eval run 2026-11-29). Coins received (transfers, income) put no money
+  in: a coin only received has no share, and the tool says why.
 - **`plan_rebalance` works out the user's own target, never one of its own**
   (the line in [capabilities.md](capabilities.md)). What is sold pays for what
   is bought, so the total stays the same; the result says so (`assumes`),
@@ -181,6 +187,9 @@ base currency at each day's rate; a day without a rate is left out.
   into a coin), a purchase, prices before sales, and each part of the change
   kept apart; `simulate` in `tools.test.ts`: the parts and their sentences,
   amounts only when asked, a purchase only for the user's own amount.
+  `tests/unit/metrics/coin-result.test.ts`: a coin sold off, only purchases
+  counted as put in, no sum without a rate; `get_coin_result` in
+  `tools.test.ts`: held and sold off, amounts only when asked.
   `convert_currency` in `tools.test.ts`: a figure from the conversation at the
   rate, and a figure from nowhere, an unknown code and a missing rate refused.
 - `tests/unit/chat/amounts.test.ts`: which questions ask for amounts, in six

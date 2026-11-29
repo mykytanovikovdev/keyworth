@@ -25,6 +25,10 @@ export const AMOUNT_KEYS = [
   "tradeQuantity",
   "totalAfter",
   "withdrawn",
+  "amountPutIn",
+  "realizedProfit",
+  "incomeValue",
+  "profit",
 ] as const;
 
 /** Whether any of these tool results holds an amount, at any depth. */

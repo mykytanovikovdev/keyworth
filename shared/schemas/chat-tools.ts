@@ -90,6 +90,11 @@ export const CHAT_TOOLS = {
       period,
     }),
   },
+  get_coin_result: {
+    description:
+      "What one coin brought the user, all its trades counted, held or sold off entirely: result, the whole gain or loss as a share of all the money put into it (every purchase with its fee), split into realized (sold), unrealized (still held) and income; the days of the first and last trade, and how many buys and sells. get_portfolio lists only coins held now: use this for a coin sold off, or for what a coin brought in all.",
+    inputSchema: z.object({ assetId, includeAmounts }),
+  },
   plan_rebalance: {
     description:
       "The trades that bring the portfolio to shares the user asked for, such as 50/50 Bitcoin and Ethereum, or Bitcoin at most 50%. Coins not named share what is left in their current proportions, or it all goes into restInto; when the named shares add up to 1, the coins not named are sold. What is sold pays for what is bought: the total stays the same. Each coin: its share now and after, and the trade, as a share of the portfolio and of the coin's own holding. Only for a target the user set: never propose one.",

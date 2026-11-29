@@ -168,6 +168,10 @@ const AMOUNT_KEYS = [
   "tradeQuantity",
   "totalAfter",
   "withdrawn",
+  "amountPutIn",
+  "realizedProfit",
+  "incomeValue",
+  "profit",
   "note",
 ];
 
@@ -462,6 +466,75 @@ describe("calc_portfolio_metrics", () => {
     expect(result).toMatchObject({
       change: Math.round((period.return ?? NaN) * 10_000) / 10_000,
       maxDrawdown: Math.round((period.maxDrawdown ?? NaN) * 10_000) / 10_000,
+    });
+  });
+});
+
+describe("get_coin_result", () => {
+  it("gives a held coin's whole result as shares of what was put in", async () => {
+    // Ethereum: 12,002.50 put in; 299.375 made on the one sold, 721.875
+    // down on the three held: 422.50 down, −3.52%.
+    const result = await run(tools.get_coin_result.execute, {
+      assetId: "crypto:ethereum",
+    });
+    expect(result).toEqual({
+      id: "crypto:ethereum",
+      symbol: "ETH",
+      firstDay: addDays(TODAY, -90),
+      lastDay: addDays(TODAY, -20),
+      buys: 1,
+      sells: 1,
+      held: true,
+      result: -0.0352,
+      realized: 0.0249,
+      unrealized: -0.0601,
+      meaning:
+        "ETH, all its trades counted, brought -3.52% of the money put into it.",
+    });
+    expect(keysOf(result).filter((key) => AMOUNT_KEYS.includes(key))).toEqual(
+      [],
+    );
+  });
+
+  it("gives a coin sold off entirely, with amounts when asked", async () => {
+    const sold = chatTools(
+      () =>
+        Promise.resolve(
+          fakeData(
+            entries(
+              buy(addDays(TODAY, -60), "8", "140", {
+                assetId: "crypto:solana",
+              }),
+              sell(addDays(TODAY, -30), "8", "180", {
+                assetId: "crypto:solana",
+              }),
+            ),
+            MARKETS,
+          ),
+        ),
+      () => true,
+    );
+    expect(
+      await run(sold.get_coin_result.execute, {
+        assetId: "crypto:solana",
+        includeAmounts: true,
+      }),
+    ).toMatchObject({
+      held: false,
+      result: 0.2857,
+      realized: 0.2857,
+      meaning:
+        "SOL, all its trades counted, brought +28.57% of the money put into it: all of it realized, as it was sold off.",
+      amountPutIn: "1120.00",
+      realizedProfit: "320.00",
+      profit: "320.00",
+    });
+    expect(
+      await run(sold.get_coin_result.execute, { assetId: "crypto:cardano" }),
+    ).toEqual({
+      id: "crypto:cardano",
+      symbol: "CAR",
+      note: "The user never had this coin.",
     });
   });
 });

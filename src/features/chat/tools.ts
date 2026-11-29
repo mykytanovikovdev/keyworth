@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { arithmetic, decimalOf } from "../../../shared/metrics/arithmetic.ts";
+import { coinResult } from "../../../shared/metrics/coin-result.ts";
 import { isTrade, rebalance } from "../../../shared/metrics/rebalance.ts";
 import { simulate } from "../../../shared/metrics/scenario.ts";
 import type {
@@ -456,6 +457,60 @@ export function chatTools(
           to: data.today,
           coins,
           correlations,
+        };
+      },
+    }),
+
+    get_coin_result: tool({
+      ...CHAT_TOOLS.get_coin_result,
+      execute: async ({ assetId, includeAmounts: wanted = false }) => {
+        const includeAmounts = wanted && amountsAsked();
+        const data = await load();
+        const { symbol } = data.assetOf(assetId);
+        const result = coinResult(data.records, assetId, data.money);
+        if (!result) {
+          return { id: assetId, symbol, note: "The user never had this coin." };
+        }
+        const held = result.quantity.gt(ZERO);
+        const unrealized = held
+          ? ((await data.summary("1W")).holdings.find(
+              (each) => each.assetId === assetId,
+            )?.unrealizedPnl ?? null)
+          : ZERO;
+        const { putIn, realizedPnl, income } = result;
+        const profit =
+          realizedPnl && income && unrealized
+            ? realizedPnl.plus(income).plus(unrealized)
+            : null;
+        const of = (part: Decimal | null) =>
+          part && putIn?.gt(ZERO) ? ratio(toNumber(part.div(putIn))) : null;
+        const share = of(profit);
+        const soldOff = !held && result.sells > 0;
+        return {
+          id: assetId,
+          symbol,
+          firstDay: result.firstDay,
+          lastDay: result.lastDay,
+          buys: result.buys,
+          sells: result.sells,
+          held,
+          result: share,
+          realized: of(realizedPnl),
+          ...(held && { unrealized: of(unrealized) }),
+          ...(income?.gt(ZERO) && { income: of(income) }),
+          meaning:
+            share === null
+              ? `No result for ${symbol} as a share: ${putIn?.gt(ZERO) ? "a price or a rate is missing" : "nothing was bought, only received"}.`
+              : `${symbol}, all its trades counted, brought ${share > 0 ? "+" : ""}${percent(share)} of the money put into it${soldOff ? ": all of it realized, as it was sold off" : ""}.`,
+          ...(wanted && !includeAmounts && { amounts: WITHHELD }),
+          ...(includeAmounts && {
+            currency: data.baseCurrency,
+            amountPutIn: money(putIn),
+            realizedProfit: money(realizedPnl),
+            ...(held && { unrealizedProfit: money(unrealized) }),
+            incomeValue: money(income),
+            profit: money(profit),
+          }),
         };
       },
     }),
