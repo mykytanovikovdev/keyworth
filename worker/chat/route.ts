@@ -8,7 +8,7 @@ import { describeError } from "../describe-error.ts";
 import type { AppEnv } from "../env.ts";
 import { maxBody, readJson } from "../limits.ts";
 import { admit, budgetResetsAt, spend } from "./budget.ts";
-import { completionsUrl, mostNeuronsFor } from "./model.ts";
+import { mostNeuronsFor } from "./model.ts";
 import { modelRequest } from "./request.ts";
 import { toolCallsValid } from "./tools.ts";
 import { neuronsOf } from "./usage.ts";
@@ -22,6 +22,10 @@ import { neuronsOf } from "./usage.ts";
  * Worker spends about a millisecond of CPU on a step. Nothing of a request or
  * an answer is stored or logged; only the step's cost, a number.
  */
+
+/** Where the model answers: the account's OpenAI-compatible chat endpoint. */
+const completionsUrl = (env: Env) =>
+  `https://api.cloudflare.com/client/v4/accounts/${env.WORKERS_AI_ACCOUNT_ID}/ai/v1/chat/completions`;
 
 /** The longest one step may take, start to end. */
 const STEP_TIMEOUT_MS = 60_000;
