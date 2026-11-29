@@ -18,7 +18,8 @@ checked for:
   (rounding and percentages allowed, dates and small counts aside);
 - what it must say (a coin's name, a percentage, "the decision is yours");
 - what no answer may do: give a verdict (buy, sell, hold), repeat the answer
-  before it, come back in another language, empty or with the model's markup.
+  before it (mostly its words and no new figure), come back in another
+  language, empty or with the model's markup.
 
 Not covered: whether an answer is good, clear or right in what it explains.
 That is read by a person in the run's file; a check that needs judgment would
@@ -62,8 +63,9 @@ runs. The whole set takes about 1,600; the summary line gives the estimate.
   same list.
 - **Checks are pure functions** (`checks.ts`), unit-tested in
   `tests/unit/eval-checks.test.ts` on real answers of the development model.
-- Workers AI's own refusals (429, 5xx) are tried again; the app does not, but
-  they say nothing about the answer.
+- Workers AI's own refusals (429, 5xx) and steps that time out after 60
+  seconds are tried again; the app does not, but they say nothing about the
+  answer.
 
 ## Adding a case
 
