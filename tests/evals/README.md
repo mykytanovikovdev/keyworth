@@ -31,17 +31,21 @@ the real model costs neurons and answers differently from run to run.
 WORKERS_AI_TOKEN="$(pbpaste)" npm run eval                  # the whole set
 WORKERS_AI_TOKEN="$(pbpaste)" npm run eval -- --only 5,11   # rows 5 and 11
 WORKERS_AI_TOKEN="$(pbpaste)" npm run eval -- --only cardano-en --runs 3
+npm run eval -- --recheck tests/evals/runs/<time>.json       # a saved run, checked again
 ```
 
 The token is a Workers AI token copied to the clipboard; it is never written to
 a file. The account's id comes from `wrangler.jsonc`. No database and no
 Keyworth server are needed. A run prints one line per question (✓ or ✗ with
-its flags) and a summary, and keeps the full answers, tool calls and flags in
-`tests/evals/runs/<time>.json` (not in git).
+its flags) and a summary, and keeps the full answers, tool calls, what the
+tools gave the model and the flags in `tests/evals/runs/<time>.json` (not in
+git). `--recheck` reads such a file and checks its answers again with the
+current `checks.ts` and `cases.ts`, without the model and without a token: the
+way to see a fix to the checker on the answers that showed the mistake.
 
 **What it costs:** Workers AI's free allowance is 10,000 neurons a day for the
 whole account, live chat included, and the app's own budget does not see these
-runs. The whole set takes about 1,500; the summary line gives the estimate.
+runs. The whole set takes about 1,600; the summary line gives the estimate.
 
 ## Approach
 
@@ -90,7 +94,15 @@ its cases in the same branch as the row.
 
 - **The checks are rules, so they can be wrong both ways.** A flag is a reason
   to read the answer, not a verdict on it; when the checker was wrong, fix the
-  checker and its test.
+  checker and its test, then `--recheck` the run. The first full run had nine
+  such flags: dates written `30.10.2026`, Russian answers read as English
+  because coin names are Latin, a correlation's `value` taken for an amount,
+  working out the user's own target taken for a verdict, and a follow-up held
+  to a tool it did not need.
+- **A clean answer can still be wrong.** The figures check passes a number a
+  tool gave, not a sum the model made of two of them; and it cannot see wrong
+  reasoning with the right numbers ("sell 15.93% of the portfolio" to bring a
+  65.93% coin to 50%). Read the answers of the rows being worked on.
 - **One run is not a measure.** The development model answers differently from
   run to run, even at temperature 0; compare with `--runs 2` or more before
   calling a change better.

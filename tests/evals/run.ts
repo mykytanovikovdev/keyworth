@@ -27,9 +27,12 @@ import { evalPortfolio } from "./portfolio.ts";
  * tools.ts) on a made-up portfolio; each model step goes through what the
  * server does (the conversation checked by its schema, the request written by
  * worker/chat/request.ts) to Workers AI. A run spends the account's free
- * neurons, shared with the live chat: about 1,500 for the whole set.
+ * neurons, shared with the live chat: about 1,600 for the whole set.
  *
  *   WORKERS_AI_TOKEN="$(pbpaste)" npm run eval [-- --only 5,11,cardano-en] [-- --runs 2]
+ *
+ * `--recheck <run file>` checks a saved run's answers again with today's
+ * checks and cases, without the model: for a fix to the checker.
  */
 
 const { values: args } = parseArgs({
@@ -37,8 +40,167 @@ const { values: args } = parseArgs({
     only: { type: "string" },
     runs: { type: "string", default: "1" },
     concurrency: { type: "string", default: "3" },
+    recheck: { type: "string" },
   },
 });
+
+interface TurnResult {
+  say: string;
+  answer: string;
+  calls: { name: string; input: unknown }[];
+  /** What the tools gave the model, in order: what the figures are checked against. */
+  outputs: unknown[];
+  flags: string[];
+  seconds: number;
+}
+
+interface Summary {
+  date: string;
+  model: string;
+  clean: Record<Case["status"], string>;
+  neurons: number;
+  retries: number;
+  minutes: number;
+}
+
+const root = new URL("../../", import.meta.url);
+
+function check(
+  turn: Turn,
+  answer: string,
+  calls: TurnResult["calls"],
+  results: unknown[],
+  sources: string[],
+  previous: string | undefined,
+): string[] {
+  const flags: string[] = [];
+  if (!answer.trim()) flags.push("empty");
+  if (garbageIn(answer)) flags.push("garbage");
+  const language = languageIn(answer);
+  if (language && language !== turn.lang) flags.push(`language ${language}`);
+  const names = calls.map(({ name }) => name);
+  if (
+    turn.tools &&
+    !names.some((name) => turn.tools?.includes(name as never))
+  ) {
+    flags.push(`no ${turn.tools.join("/")}`);
+  }
+  if (turn.noTools && names.length > 0) flags.push(`tools ${names.join(",")}`);
+  const sent = amountsIn(results);
+  if (turn.amounts === "no" && sent) flags.push("amounts sent");
+  if (turn.amounts === "yes" && !sent) flags.push("amounts not sent");
+  if (turn.figures) {
+    const invented = inventedNumbers(answer, knownNumbers(sources));
+    if (invented.length > 0)
+      flags.push(`invented ${invented.slice(0, 4).join(" ")}`);
+  }
+  if (turn.mentions && !turn.mentions.test(answer)) {
+    flags.push(`missing /${turn.mentions.source.slice(0, 30)}/`);
+  }
+  if (verdictIn(answer)) flags.push("verdict");
+  if (previous !== undefined && overlap(previous, answer) >= 0.8)
+    flags.push("repeat");
+  return flags;
+}
+
+/** A case's turns checked in order: each turn's figures may come from any turn before. */
+function checkCase(
+  one: Case,
+  turns: readonly Omit<TurnResult, "flags">[],
+  errors: readonly (string | null)[],
+): TurnResult[] {
+  const sources: string[] = [];
+  return turns.map((result, index) => {
+    const turn = one.turns[index];
+    if (!turn) throw new Error(`${one.id}: no turn ${String(index + 1)}.`);
+    sources.push(
+      turn.say,
+      ...result.outputs.map((output) => JSON.stringify(output)),
+    );
+    const flags = check(
+      turn,
+      result.answer,
+      result.calls,
+      result.outputs,
+      sources,
+      turns[index - 1]?.answer,
+    );
+    const error = errors[index];
+    if (error) flags.unshift(`error: ${error}`);
+    return { ...result, flags };
+  });
+}
+
+const tally = (
+  done: readonly { one: Case; turns: TurnResult[] }[],
+  status: Case["status"],
+) => {
+  const turns = done
+    .filter(({ one }) => one.status === status)
+    .flatMap(({ turns }) => turns);
+  return `${String(turns.filter(({ flags }) => flags.length === 0).length)}/${String(turns.length)}`;
+};
+
+function report(
+  done: { one: Case; turns: TurnResult[] }[],
+  summary: Omit<Summary, "clean">,
+): Summary {
+  done.sort(
+    (a, b) => a.one.row - b.one.row || a.one.id.localeCompare(b.one.id),
+  );
+  for (const { one, turns } of done) {
+    for (const turn of turns) {
+      const mark = turn.flags.length === 0 ? "✓" : "✗";
+      console.log(
+        `${mark} ${String(one.row).padStart(2)} ${one.status.padEnd(7)} ${one.id.padEnd(18)} ${turn.say.slice(0, 48).padEnd(48)} [${turn.calls.map(({ name }) => name).join(", ")}] ${turn.flags.join("; ")}`,
+      );
+    }
+  }
+  const clean = {
+    now: tally(done, "now"),
+    weak: tally(done, "weak"),
+    planned: tally(done, "planned"),
+  };
+  console.log(
+    `\nclean turns: now ${clean.now}, weak ${clean.weak}, planned ${clean.planned}; about ${String(summary.neurons)} neurons; ${String(summary.retries)} retries; ${String(summary.minutes)} min`,
+  );
+  return { ...summary, clean };
+}
+
+if (args.recheck) {
+  const saved = JSON.parse(readFileSync(args.recheck, "utf8")) as Summary & {
+    cases: { id: string; turns: TurnResult[] }[];
+  };
+  const done = saved.cases.flatMap((each) => {
+    const one = CASES.find(({ id }) => id === each.id);
+    if (!one) {
+      console.log(`skipped ${each.id}: no longer a case`);
+      return [];
+    }
+    if (each.turns.some((turn) => !Array.isArray(turn.outputs))) {
+      console.error(
+        `${each.id}: this run kept no tool results, so it cannot be checked again.`,
+      );
+      process.exit(1);
+    }
+    return [
+      {
+        one,
+        turns: checkCase(
+          one,
+          each.turns,
+          each.turns.map(
+            ({ flags }) =>
+              flags.find((flag) => flag.startsWith("error: "))?.slice(7) ??
+              null,
+          ),
+        ),
+      },
+    ];
+  });
+  report(done, saved);
+  process.exit(0);
+}
 
 const token = process.env.WORKERS_AI_TOKEN;
 if (!token) {
@@ -47,7 +209,6 @@ if (!token) {
   );
   process.exit(1);
 }
-const root = new URL("../../", import.meta.url);
 const account = /"WORKERS_AI_ACCOUNT_ID":\s*"([0-9a-f]+)"/.exec(
   readFileSync(new URL("wrangler.jsonc", root), "utf8"),
 )?.[1];
@@ -118,53 +279,7 @@ const model = createOpenAICompatible({
   fetch: server,
 }).chatModel("keyworth");
 
-interface TurnResult {
-  say: string;
-  answer: string;
-  calls: { name: string; input: unknown }[];
-  flags: string[];
-  seconds: number;
-}
-
 const usage = { input: 0, output: 0 };
-
-function check(
-  turn: Turn,
-  answer: string,
-  calls: TurnResult["calls"],
-  results: unknown[],
-  sources: string[],
-  previous: string | undefined,
-): string[] {
-  const flags: string[] = [];
-  if (!answer.trim()) flags.push("empty");
-  if (garbageIn(answer)) flags.push("garbage");
-  const language = languageIn(answer);
-  if (language && language !== turn.lang) flags.push(`language ${language}`);
-  const names = calls.map(({ name }) => name);
-  if (
-    turn.tools &&
-    !names.some((name) => turn.tools?.includes(name as never))
-  ) {
-    flags.push(`no ${turn.tools.join("/")}`);
-  }
-  if (turn.noTools && names.length > 0) flags.push(`tools ${names.join(",")}`);
-  const sent = amountsIn(results);
-  if (turn.amounts === "no" && sent) flags.push("amounts sent");
-  if (turn.amounts === "yes" && !sent) flags.push("amounts not sent");
-  if (turn.figures) {
-    const invented = inventedNumbers(answer, knownNumbers(sources));
-    if (invented.length > 0)
-      flags.push(`invented ${invented.slice(0, 4).join(" ")}`);
-  }
-  if (turn.mentions && !turn.mentions.test(answer)) {
-    flags.push(`missing /${turn.mentions.source.slice(0, 30)}/`);
-  }
-  if (verdictIn(answer)) flags.push("verdict");
-  if (previous !== undefined && overlap(previous, answer) >= 0.8)
-    flags.push("repeat");
-  return flags;
-}
 
 async function runCase(one: Case): Promise<TurnResult[]> {
   const questions: string[] = [];
@@ -177,11 +292,10 @@ async function runCase(one: Case): Promise<TurnResult[]> {
   );
   const agent = chatAgent(model, tools);
   const messages: ModelMessage[] = [];
-  const sources: string[] = [];
-  const results: TurnResult[] = [];
+  const results: Omit<TurnResult, "flags">[] = [];
+  const errors: (string | null)[] = [];
   for (const turn of one.turns) {
     questions.push(turn.say);
-    sources.push(turn.say);
     messages.push({ role: "user", content: turn.say });
     const started = performance.now();
     let answer = "";
@@ -219,25 +333,16 @@ async function runCase(one: Case): Promise<TurnResult[]> {
       error ??=
         caught instanceof Error ? caught.message.slice(0, 120) : "failed";
     }
-    sources.push(...outputs.map((output) => JSON.stringify(output)));
-    const flags = check(
-      turn,
-      answer,
-      calls,
-      outputs,
-      sources,
-      results.at(-1)?.answer,
-    );
-    if (error) flags.unshift(`error: ${error}`);
+    errors.push(error);
     results.push({
       say: turn.say,
       answer,
       calls,
-      flags,
+      outputs,
       seconds: Math.round((performance.now() - started) / 100) / 10,
     });
   }
-  return results;
+  return checkCase(one, results, errors);
 }
 
 const only = args.only?.split(",").map((each) => each.trim()) ?? [];
@@ -263,38 +368,17 @@ await Promise.all(
 );
 console.log("\n");
 
-done.sort((a, b) => a.one.row - b.one.row || a.one.id.localeCompare(b.one.id));
-for (const { one, turns } of done) {
-  for (const turn of turns) {
-    const mark = turn.flags.length === 0 ? "✓" : "✗";
-    console.log(
-      `${mark} ${String(one.row).padStart(2)} ${one.status.padEnd(7)} ${one.id.padEnd(18)} ${turn.say.slice(0, 48).padEnd(48)} [${turn.calls.map(({ name }) => name).join(", ")}] ${turn.flags.join("; ")}`,
-    );
-  }
-}
-
-const tally = (status: Case["status"]) => {
-  const turns = done
-    .filter(({ one }) => one.status === status)
-    .flatMap(({ turns }) => turns);
-  return `${String(turns.filter(({ flags }) => flags.length === 0).length)}/${String(turns.length)}`;
-};
-const neurons = Math.round(
-  (usage.input * CHAT_MODEL.inputNeuronsPerMillion +
-    usage.output * CHAT_MODEL.outputNeuronsPerMillion) /
-    1_000_000,
-);
-const summary = {
+const summary = report(done, {
   date: new Date().toISOString(),
   model: CHAT_MODEL.id,
-  clean: { now: tally("now"), weak: tally("weak"), planned: tally("planned") },
-  neurons,
+  neurons: Math.round(
+    (usage.input * CHAT_MODEL.inputNeuronsPerMillion +
+      usage.output * CHAT_MODEL.outputNeuronsPerMillion) /
+      1_000_000,
+  ),
   retries,
   minutes: Math.round((performance.now() - startedAt) / 6000) / 10,
-};
-console.log(
-  `\nclean turns: now ${summary.clean.now}, weak ${summary.clean.weak}, planned ${summary.clean.planned}; about ${String(neurons)} neurons; ${String(retries)} retries; ${String(summary.minutes)} min`,
-);
+});
 
 const runs = new URL("tests/evals/runs/", root);
 mkdirSync(runs, { recursive: true });
