@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import {
   CHAT_LIMITS,
-  type ChatMessage,
   type ChatRefusalJson,
   chatRequestSchema,
 } from "../../shared/schemas/chat.ts";
@@ -9,10 +8,9 @@ import { describeError } from "../describe-error.ts";
 import type { AppEnv } from "../env.ts";
 import { maxBody, readJson } from "../limits.ts";
 import { admit, budgetResetsAt, spend } from "./budget.ts";
-import { languageLine } from "./language.ts";
-import { CHAT_MODEL, completionsUrl, mostNeuronsFor } from "./model.ts";
-import { systemPrompt } from "./prompt.ts";
-import { TOOL_DEFINITIONS, toolCallsValid } from "./tools.ts";
+import { completionsUrl, mostNeuronsFor } from "./model.ts";
+import { modelRequest } from "./request.ts";
+import { toolCallsValid } from "./tools.ts";
 import { neuronsOf } from "./usage.ts";
 
 /*
@@ -48,33 +46,15 @@ chat.post("/completions", maxBody(CHAT_LIMITS.maxBodyBytes), async (c) => {
     return c.json<ChatRefusalJson>({ error: "rate_limited" }, 429);
   }
 
-  const messages = recent(body.data.messages);
-  const lastStep = stepsSinceQuestion(messages) >= CHAT_LIMITS.maxSteps - 1;
   const upstream = await fetch(completionsUrl(c.env), {
     method: "POST",
     headers: {
       authorization: `Bearer ${c.env.WORKERS_AI_TOKEN}`,
       "content-type": "application/json",
     },
-    body: JSON.stringify({
-      model: CHAT_MODEL.id,
-      messages: [
-        {
-          role: "system",
-          content: systemPrompt(new Date().toISOString().slice(0, 10)),
-        },
-        ...messages,
-        { role: "system", content: languageLine(latestQuestion(messages)) },
-      ],
-      tools: TOOL_DEFINITIONS,
-      // On the last step the model must answer with what it has.
-      tool_choice: lastStep ? "none" : "auto",
-      max_tokens: CHAT_MODEL.maxOutputTokens,
-      temperature: CHAT_MODEL.temperature,
-      stream: true,
-      stream_options: { include_usage: true },
-      chat_template_kwargs: { enable_thinking: CHAT_MODEL.thinking },
-    }),
+    body: JSON.stringify(
+      modelRequest(body.data.messages, new Date().toISOString().slice(0, 10)),
+    ),
     // Stopping the answer in the browser stops the model too.
     signal: AbortSignal.any([
       c.req.raw.signal,
@@ -117,27 +97,3 @@ chat.post("/completions", maxBody(CHAT_LIMITS.maxBodyBytes), async (c) => {
     },
   });
 });
-
-/**
- * The latest messages, starting at a question: the model gets the last
- * `modelMessages`, the browser keeps the rest. A cut that started inside a
- * step would hand the model a tool result without its call.
- */
-function recent(messages: ChatMessage[]): ChatMessage[] {
-  const latest = messages.slice(-CHAT_LIMITS.modelMessages);
-  const first = latest.findIndex(({ role }) => role === "user");
-  return first === -1 ? latest : latest.slice(first);
-}
-
-/** The latest question's words: only its language is told on (language.ts). */
-function latestQuestion(messages: ChatMessage[]): string {
-  const question = messages.findLast(({ role }) => role === "user");
-  return question?.content ?? "";
-}
-
-/** Model steps already taken for the latest question: its answers so far. */
-function stepsSinceQuestion(messages: ChatMessage[]): number {
-  const question = messages.findLastIndex(({ role }) => role === "user");
-  return messages.slice(question + 1).filter(({ role }) => role === "assistant")
-    .length;
-}

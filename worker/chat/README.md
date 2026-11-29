@@ -46,7 +46,8 @@ with the result. Each request is one step.
 
 | File          | Role                                                                                                    |
 | ------------- | ------------------------------------------------------------------------------------------------------- |
-| `route.ts`    | The route: checks, admission, the model's request, the stream back, the cost after it                   |
+| `route.ts`    | The route: checks, admission, the stream back, the cost after it                                        |
+| `request.ts`  | The model's request for one step: model, prompt, tools, limits, the language line; the eval set uses it |
 | `model.ts`    | The model, its endpoint, the longest step, thinking off, temperature 0, the price for an uncounted step |
 | `tools.ts`    | The tools' definitions for the model (built once), and the check of past tool calls                     |
 | `budget.ts`   | The user's rate and the day's budget in one statement; adding a step's cost                             |
