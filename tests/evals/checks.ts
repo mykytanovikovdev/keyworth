@@ -165,4 +165,6 @@ export function languageIn(answer: string): "en" | "ru" | null {
 
 /** Text no answer should contain: the model's own markup, another script. */
 export const garbageIn = (answer: string): boolean =>
-  /<\/?think>|<\|[a-z_]+\|>|[一-鿿]/u.test(answer);
+  /<\/?think>|<\/?tool_call>|<\/?arg_(?:key|value)>|<\|[a-z_]+\|>|[一-鿿]/u.test(
+    answer,
+  );
