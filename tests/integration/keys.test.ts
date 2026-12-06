@@ -411,6 +411,24 @@ describe("remembering a device", () => {
     expect(deviceCookie).not.toMatch(/Max-Age|Expires/i);
   });
 
+  it("gives the same device half at the app's start, only with that cookie", async () => {
+    const { user, deviceCookie } = await remembered("start");
+    const pair = deviceCookie?.split(";")[0] ?? "";
+    const startHalf = async (cookie: string) =>
+      (
+        await (
+          await api("/api/start", { cookie })
+        ).json<{
+          device: unknown;
+        }>()
+      ).device;
+
+    const withCookie = await startHalf(`${user.cookie}; ${pair}`);
+    expect(withCookie).not.toBeNull();
+    expect(withCookie).toEqual(await deviceHalf(`${user.cookie}; ${pair}`));
+    expect(await startHalf(user.cookie)).toBeNull();
+  });
+
   it("returns the device slot only with that cookie, and it opens the data key", async () => {
     const { user, device, deviceCookie } = await remembered("unlock");
     const pair = deviceCookie?.split(";")[0] ?? "";

@@ -20,6 +20,8 @@ import {
   passphraseSlotToJson,
   recoverySlotToJson,
 } from "../../src/crypto/index.ts";
+import type { KeysJson } from "../../shared/schemas/keys.ts";
+import { START_KINDS, type StartJson } from "../../shared/schemas/start.ts";
 import { api, fetchWorker, query, signedIn } from "./helpers.ts";
 
 const PASSPHRASE = "purple elephant dances at noon";
@@ -1257,5 +1259,95 @@ describe("deleting several", () => {
     expect(foreign.status).toBe(403);
     expect(limited.status).toBe(429);
     expect(await list(user, "transaction")).toHaveLength(3);
+  });
+});
+
+describe("/api/start", () => {
+  const start = async (cookie?: string) => {
+    const response = await fetchWorker("/api/start", {
+      ...(cookie !== undefined && { headers: { cookie } }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    return { response, json: await response.json<StartJson>() };
+  };
+
+  it("says there is no session, signed out", async () => {
+    expect((await start()).json).toEqual({ session: null });
+  });
+
+  it("gives a user without keys only the user", async () => {
+    const user = await signedIn("start-new");
+    const { json } = await start(user.cookie);
+    expect(json).toMatchObject({
+      session: { user: { id: user.userId, email: user.email } },
+      keys: null,
+      device: null,
+      vault: null,
+    });
+  });
+
+  it("gives what the keys and the first pages give, the user's own, no chat's messages", async () => {
+    const user = await vaultUser("start-keys");
+    const other = await vaultUser("start-other");
+    expect(
+      (await batch(user, await transactions(user, [{ a: 1 }, { b: 2 }])))
+        .status,
+    ).toBe(201);
+    expect((await put(user, crypto.randomUUID(), { base: "USD" })).status).toBe(
+      201,
+    );
+    await put(
+      user,
+      crypto.randomUUID(),
+      { text: "secret" },
+      { kind: "message" },
+    );
+    await batch(other, await transactions(other, [{ c: 3 }]));
+    await insertRecords(user.userId, 3, { kind: "conversation" });
+
+    const { json } = await start(user.cookie);
+    if (!json.session) throw new Error("Expected a session");
+    const keys = await (
+      await api("/api/keys", { cookie: user.cookie })
+    ).json<KeysJson>();
+    expect(json.keys).toEqual(keys.keys);
+    expect(json.device).toBeNull();
+    for (const kind of START_KINDS) {
+      const [first] = await pages(user, { kind });
+      expect(json.vault?.[kind]).toEqual(first);
+    }
+    expect(json.vault?.transaction.records).toHaveLength(2);
+    expect(json.vault?.conversation.records).toHaveLength(3);
+    expect(JSON.stringify(json)).not.toContain(other.userId);
+    expect(Object.keys(json.vault ?? {})).not.toContain("message");
+  });
+
+  it("goes on from a first page's cursor with the list route", async () => {
+    const user = await vaultUser("start-pages");
+    await insertRecords(user.userId, VAULT_PAGE.maxRecords + 5);
+    const { json } = await start(user.cookie);
+    const first = json.session ? json.vault?.transaction : undefined;
+    expect(first?.records).toHaveLength(VAULT_PAGE.maxRecords);
+    const rest = await pages(user, {
+      kind: "transaction",
+      after: first?.next ?? "",
+    });
+    expect(rest.flatMap(({ records }) => records)).toHaveLength(5);
+  });
+
+  it("passes on the cookie that extends a session close to its end", async () => {
+    const user = await signedIn("start-refresh");
+    await query(
+      `update session set expires_at = now() + interval '1 hour'
+        where user_id = $1`,
+      [user.userId],
+    );
+    const { response } = await start(user.cookie);
+    expect(
+      response.headers
+        .getSetCookie()
+        .some((cookie) => /session_token=.+Max-Age=\d+/i.test(cookie)),
+    ).toBe(true);
   });
 });
