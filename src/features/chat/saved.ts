@@ -52,6 +52,8 @@ const inputOf = (input: unknown): Record<string, unknown> =>
 export function toSaved(
   messages: readonly ChatUIMessage[],
   stopped: ReadonlySet<string> = new Set(),
+  /** Each answer's figures from nowhere (figure-marks.ts), by its id. */
+  marks: ReadonlyMap<string, readonly string[]> = new Map(),
 ): SavedMessage[] {
   return messages.flatMap((message): SavedMessage[] => {
     const text = message.parts.filter(isTextUIPart).map((part) => part.text);
@@ -86,17 +88,26 @@ export function toSaved(
         role: "assistant",
         parts,
         ...(stopped.has(message.id) && { stopped: true as const }),
+        ...((marks.get(message.id)?.length ?? 0) > 0 && {
+          unchecked: [...(marks.get(message.id) ?? [])],
+        }),
       },
     ];
   });
 }
 
-/** Kept messages as the page works with them, and which answers were stopped. */
+/**
+ * Kept messages as the page works with them, which answers were stopped, and
+ * each answer's marked figures: none for one kept before they were, since its
+ * tools' results are gone and nothing can be checked again.
+ */
 export function fromSaved(messages: readonly SavedMessage[]): {
   messages: ChatUIMessage[];
   stopped: Set<string>;
+  marks: Map<string, string[]>;
 } {
   const stopped = new Set<string>();
+  const marks = new Map<string, string[]>();
   const ui = messages.map((message): ChatUIMessage => {
     if (message.role === "user") {
       return {
@@ -106,6 +117,7 @@ export function fromSaved(messages: readonly SavedMessage[]): {
       };
     }
     if (message.stopped) stopped.add(message.id);
+    marks.set(message.id, message.unchecked ?? []);
     const parts = message.parts.flatMap((part, index): unknown[] => {
       if (part.type === "step") return [{ type: "step-start" as const }];
       if (part.type === "text") {
@@ -130,5 +142,5 @@ export function fromSaved(messages: readonly SavedMessage[]): {
       parts: parts as ChatUIMessage["parts"],
     };
   });
-  return { messages: ui, stopped };
+  return { messages: ui, stopped, marks };
 }

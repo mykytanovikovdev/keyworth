@@ -62,20 +62,24 @@ export function userText(messages: readonly ModelMessage[]): string {
     .join("\n");
 }
 
+/** Every number in a value, at any depth, numbers in its text included. */
+export function numbersOf(value: unknown, into: number[] = []): number[] {
+  if (typeof value === "number") {
+    if (Number.isFinite(value)) into.push(Math.abs(value));
+  } else if (typeof value === "string") {
+    for (const { values } of numbersIn(value)) into.push(...values);
+  } else if (Array.isArray(value)) {
+    for (const each of value) numbersOf(each, into);
+  } else if (typeof value === "object" && value !== null) {
+    for (const each of Object.values(value)) numbersOf(each, into);
+  }
+  return into;
+}
+
 /** Every number in the users' messages and the tools' results, unsigned. */
 export function numbersSeen(messages: readonly ModelMessage[]): number[] {
   const seen: number[] = [];
-  const walk = (value: unknown): void => {
-    if (typeof value === "number") {
-      if (Number.isFinite(value)) seen.push(Math.abs(value));
-    } else if (typeof value === "string") {
-      for (const { values } of numbersIn(value)) seen.push(...values);
-    } else if (Array.isArray(value)) {
-      value.forEach(walk);
-    } else if (typeof value === "object" && value !== null) {
-      Object.values(value).forEach(walk);
-    }
-  };
+  const walk = (value: unknown) => numbersOf(value, seen);
   for (const message of messages) {
     if (message.role === "user") walk(message.content);
     if (message.role === "tool") {

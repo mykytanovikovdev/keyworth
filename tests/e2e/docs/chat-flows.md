@@ -24,6 +24,9 @@ stored encrypted through the form; only the model is answered in the browser
 - **Stop and New chat:** an answer still streaming stops with "You stopped
   this answer."; New chat on the chat's own page starts over with nothing of
   the last conversation.
+- **A figure from nowhere:** the model answers with a figure its tool did not
+  return; it is underlined and named under the answer, and still is when the
+  chat is opened again, its tool's result gone (the mark is kept).
 - **A kept question without an answer:** the page is left while the answer is
   on its way; the chat, opened again from the menu, says "No answer came to
   this question.", and Ask again asks it once more and shows the answer, the

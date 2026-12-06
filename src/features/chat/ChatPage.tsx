@@ -18,6 +18,7 @@ import type { ChatToolName } from "../../../shared/schemas/chat-tools.ts";
 import { Button, Notice } from "../../ui/index.ts";
 import { sessionQuery } from "../auth/client.ts";
 import { Answer } from "./Answer.tsx";
+import { uncheckedIn } from "./figure-marks.ts";
 import { loadChatData } from "./chat-data.ts";
 import { openChat, type OpenedChat } from "./chat-saver.ts";
 import { chatSession } from "./chat-session.ts";
@@ -241,7 +242,7 @@ const TROUBLE = {
 } as const;
 
 function Conversation({ conversation }: { conversation: OpenConversation }) {
-  const { chat, stopped } = conversation;
+  const { chat, stopped, marks } = conversation;
   const { messages, status, error, regenerate } = useChat({ chat });
   const { chatId, trouble } = useSyncExternalStore(
     conversation.subscribe,
@@ -360,7 +361,18 @@ function Conversation({ conversation }: { conversation: OpenConversation }) {
         return (
           <AssistantMessage key={message.id}>
             {steps.length > 0 && <ToolSteps steps={steps} done={done} />}
-            {text && <Answer text={text} streaming={isLast && answering} />}
+            {text && (
+              <Answer
+                text={text}
+                streaming={isLast && answering}
+                unchecked={
+                  isLast && answering
+                    ? []
+                    : (marks.get(message.id) ??
+                      uncheckedIn(messages, message.id))
+                }
+              />
+            )}
             {working && <Working />}
             {stopped.has(message.id) && !(isLast && answering) && (
               <StoppedNote />

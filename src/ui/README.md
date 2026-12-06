@@ -231,6 +231,13 @@ a React Aria `Button`, such as the label that opens a file picker in the import
 dialog; that element adds its own `hover:` and `active:` states, because the
 shared classes take hover and press from React Aria's data attributes.
 
+**A figure the AI wrote itself** (the chat, approved 2026-12-06,
+`/design/chat?screen=figures`): a dotted underline in `warning`
+(`decoration-warning decoration-dotted decoration-2 underline-offset-4`) on the
+figure, its text unchanged, and a muted `text-xs` line under the answer with an
+`Info` icon in `warning` that names the figures. No tooltip: a phone has no
+hover, and the line says it all.
+
 **Charts are our own SVG**, not a charting library (lightweight-charts and
 Recharts were in the first plan). Two charts need little: a line with a fill
 and a crosshair, and a stacked bar. Our own keeps the bundle small, uses the

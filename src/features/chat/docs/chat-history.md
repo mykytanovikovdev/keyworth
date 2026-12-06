@@ -47,7 +47,11 @@ A chat is two records, each its own envelope:
 1. **No result of a tool is kept.** `toSaved` keeps a call's name and input (as
    carried out: `includeAmounts` is off when the amounts were held back), and
    nothing it returned. Read back, each call has a note in its place, and the
-   model calls the tool again when it needs the numbers.
+   model calls the tool again when it needs the numbers. What an answer's
+   figures were checked against is gone with it, so the check is kept instead:
+   the figures no tool returned are found when the answer ends
+   (`figure-marks.ts`) and kept with it as `unchecked`; an answer kept before
+   that has none, and is never checked against the notes in place of results.
 2. **Only whole things are kept:** a call without a result, or an answer with
    nothing in it, is left out, so a kept chat is always one the AI SDK takes.
 3. **Every record is encrypted before it leaves the browser**, as the kind it

@@ -14,6 +14,7 @@ import { ChatSaver, type SaveResult } from "./chat-saver.ts";
 import { chatSession } from "./chat-session.ts";
 import type { ChatEntry, VaultAccess } from "./chats.ts";
 import { chatDeletes } from "./deleting.ts";
+import { uncheckedIn } from "./figure-marks.ts";
 import { failureCode } from "./refusals.ts";
 import { fromSaved, questionsOf, toSaved } from "./saved.ts";
 import { type ChatTools, chatTools } from "./tools.ts";
@@ -57,6 +58,8 @@ export interface Conversation {
   saver: ChatSaver;
   /** Ids of messages after which the person pressed Stop. */
   stopped: Set<string>;
+  /** Each finished answer's figures from nowhere, by its id. */
+  marks: Map<string, string[]>;
   /** Whether the address is already this chat's own, and telling it so. */
   isPlaced: () => boolean;
   place: () => void;
@@ -127,7 +130,7 @@ export function startConversation({
     chatTools(load, () => amountsAsked(chat.messages)),
   );
   const before = fromSaved(opened?.messages ?? []);
-  const { stopped } = before;
+  const { stopped, marks } = before;
   const saver = new ChatSaver(access, opened);
   const listeners = new Set<() => void>();
   let placed = opened !== undefined;
@@ -136,12 +139,14 @@ export function startConversation({
   const keep = async (messages: readonly ChatUIMessage[]) => {
     // A new chat must not go with "Delete all chats" still waiting.
     if (!saver.chat) await chatDeletes.flush();
-    const result = await saver.save(toSaved(messages, stopped));
+    const result = await saver.save(toSaved(messages, stopped, marks));
     if (result.state === "saved") {
       onSaved(result.chat);
       // Another device's turns: shown once nothing is being written here.
       if (result.merged && chat.status === "ready") {
-        chat.messages = fromSaved(result.merged).messages;
+        const merged = fromSaved(result.merged);
+        for (const [id, figures] of merged.marks) marks.set(id, figures);
+        chat.messages = merged.messages;
       }
     }
     view = {
@@ -156,6 +161,7 @@ export function startConversation({
     transport: new DirectChatTransport({ agent, onError: failureCode }),
     onFinish: ({ messages, message, isAbort }) => {
       if (isAbort) stopped.add(message.id);
+      marks.set(message.id, uncheckedIn(messages, message.id));
       void keep(messages);
     },
   });
@@ -167,6 +173,7 @@ export function startConversation({
     chat,
     saver,
     stopped,
+    marks,
     isPlaced: () => placed,
     place: () => {
       placed = true;
