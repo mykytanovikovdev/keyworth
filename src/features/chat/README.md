@@ -26,34 +26,35 @@ question ─► Chat (@ai-sdk/react) ─► DirectChatTransport ─► ToolLoopA
                                   (results go back with the next step)
 ```
 
-| File                         | Role                                                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `ChatPage.tsx`               | `/chat`, a new chat, and `/chat/<id>`, a kept one; Stop, refusals, a question left unanswered, the day's limit            |
-| `agent.ts`                   | The agent (`ToolLoopAgent`, ≤ 6 steps, no retries), for the page and the eval set                                         |
-| `conversation.ts`            | The open conversation: the agent on this page's model client, saved as it goes                                            |
-| `chat-session.ts`            | When the conversation starts over (New chat, locking), without loading the AI SDK                                         |
-| `tools.ts`                   | The twelve read-only tools, on the data `chat-data.ts` loads; amounts only when the question asks                         |
-| `figures.ts`                 | Which numbers a conversation holds (questions, tool results): `calculate` computes only with these                        |
-| `figure-marks.ts`            | Figures of a finished answer no tool returned: found, kept with the answer, underlined with a line under it               |
-| `amounts.ts`                 | Whether a question asks for amounts: the browser decides, not the model                                                   |
-| `chat-data.ts`               | The transactions, settings and market data through the pages' own queries and cache                                       |
-| `history.ts`                 | The latest messages within the server's limit, cut only before a question                                                 |
-| `refusals.ts`                | The server's refusals (`budget`, `rate_limited`…) as a code through the transport, then as words                          |
-| `step-words.ts`              | What each tool call says in the steps line, and what the AI received from it                                              |
-| `Answer.tsx`, `word-fade.ts` | The answer's markdown as plain elements: no HTML, no images, links as their words; new words fade in                      |
-| `chat-saver.ts`              | Keeps one chat stored: creates it, saves in order, merges another device's turns                                          |
-| `chats.ts`, `queries.ts`     | The list of kept chats and its query; light, the menu is in the first load                                                |
-| `saved.ts`, `kept.ts`        | Between the page's messages and the kept ones; titles, size, merging                                                      |
-| `deleting.ts`, `useChats.ts` | Deleting with Undo (hidden at once, deleted when Undo is over), for the menu and Settings                                 |
-| `DeleteAllChats.tsx`         | Settings, Chats: "Delete all chats"                                                                                       |
-| `follow.ts`                  | The starter questions; following an answer to the page's end until the reader scrolls up                                  |
-| `Composer.tsx`               | The question box: Enter sends, Shift+Enter is a new line, Stop while answering; the caption                               |
-| `Messages.tsx`               | A question, an answer, the steps line (`ToolSteps`), "Thinking…" while nothing else shows, a stopped or broken-off answer |
-| `ChatLayout.tsx`             | The reading column with the box kept at the bottom, a button back to the end; `EmptyChat`                                 |
-| `answer-styles.ts`           | How an answer's paragraphs, lists, bold, tables and code look                                                             |
-| `ChatList.tsx`               | The chats in the menu, each with a "⋯" menu (Delete chat)                                                                 |
-| `chat-list.ts`               | `ChatSummary`; `groupChats`: Today, Previous 7 days, Previous 30 days, Older, newest first                                |
-| `DeleteAllChatsDialog.tsx`   | "Delete all chats?": asked once; Undo in the toast afterwards                                                             |
+| File                           | Role                                                                                                                                                            |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ChatPage.tsx`                 | `/chat`, a new chat, and `/chat/<id>`, a kept one; Stop, refusals, a question left unanswered, the day's limit                                                  |
+| `agent.ts`                     | The agent (`ToolLoopAgent`, ≤ 6 steps, no retries), for the page and the eval set                                                                               |
+| `conversation.ts`              | The open conversation: the agent on this page's model client, saved as it goes                                                                                  |
+| `chat-session.ts`              | When the conversation starts over (New chat, locking), without loading the AI SDK                                                                               |
+| `tools.ts`                     | The twelve read-only tools, on the data `chat-data.ts` loads; amounts only when the question asks                                                               |
+| `figures.ts`                   | Which numbers a conversation holds (questions, tool results): `calculate` computes only with these                                                              |
+| `figure-marks.ts`              | Figures of a finished answer no tool returned: found, kept with the answer, underlined with a line under it                                                     |
+| `AnswerChart.tsx`, `charts.ts` | The chart under an answer: a coin's prices, the shares, or now and after; drawn by the tools beside their result, never sent to the model, kept with the answer |
+| `amounts.ts`                   | Whether a question asks for amounts: the browser decides, not the model                                                                                         |
+| `chat-data.ts`                 | The transactions, settings and market data through the pages' own queries and cache                                                                             |
+| `history.ts`                   | The latest messages within the server's limit, cut only before a question                                                                                       |
+| `refusals.ts`                  | The server's refusals (`budget`, `rate_limited`…) as a code through the transport, then as words                                                                |
+| `step-words.ts`                | What each tool call says in the steps line, and what the AI received from it                                                                                    |
+| `Answer.tsx`, `word-fade.ts`   | The answer's markdown as plain elements: no HTML, no images, links as their words; new words fade in                                                            |
+| `chat-saver.ts`                | Keeps one chat stored: creates it, saves in order, merges another device's turns                                                                                |
+| `chats.ts`, `queries.ts`       | The list of kept chats and its query; light, the menu is in the first load                                                                                      |
+| `saved.ts`, `kept.ts`          | Between the page's messages and the kept ones; titles, size, merging                                                                                            |
+| `deleting.ts`, `useChats.ts`   | Deleting with Undo (hidden at once, deleted when Undo is over), for the menu and Settings                                                                       |
+| `DeleteAllChats.tsx`           | Settings, Chats: "Delete all chats"                                                                                                                             |
+| `follow.ts`                    | The starter questions; following an answer to the page's end until the reader scrolls up                                                                        |
+| `Composer.tsx`                 | The question box: Enter sends, Shift+Enter is a new line, Stop while answering; the caption                                                                     |
+| `Messages.tsx`                 | A question, an answer, the steps line (`ToolSteps`), "Thinking…" while nothing else shows, a stopped or broken-off answer                                       |
+| `ChatLayout.tsx`               | The reading column with the box kept at the bottom, a button back to the end; `EmptyChat`                                                                       |
+| `answer-styles.ts`             | How an answer's paragraphs, lists, bold, tables and code look                                                                                                   |
+| `ChatList.tsx`                 | The chats in the menu, each with a "⋯" menu (Delete chat)                                                                                                       |
+| `chat-list.ts`                 | `ChatSummary`; `groupChats`: Today, Previous 7 days, Previous 30 days, Older, newest first                                                                      |
+| `DeleteAllChatsDialog.tsx`     | "Delete all chats?": asked once; Undo in the toast afterwards                                                                                                   |
 
 What kinds of questions it answers, and where its line is (analysis, not
 verdicts): [docs/capabilities.md](docs/capabilities.md). What the tools return,

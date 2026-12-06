@@ -32,7 +32,9 @@ Covered now:
   (`metrics/flags.test.ts`); the figures of an answer marked as not found in
   the user's data, and how (`figure-marks.test.ts`);
   what the app's first request brought for the vault, given once and only
-  while fresh (`vault/start.test.ts`);
+  while fresh (`vault/start.test.ts`); the charts under answers: the page's
+  colors, the shares after a move, one an answer, drawn by the tools and never
+  in what the model gets (`charts.test.ts`, `tools.test.ts`);
   which messages go to the model within the server's limit. Kept chats: what is
   saved and what is not (no tool result), reading back, size, titles, merging;
   saving in order, creating once, gone and full; deleting with Undo

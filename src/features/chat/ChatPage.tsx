@@ -18,6 +18,8 @@ import type { ChatToolName } from "../../../shared/schemas/chat-tools.ts";
 import { Button, Notice } from "../../ui/index.ts";
 import { sessionQuery } from "../auth/client.ts";
 import { Answer } from "./Answer.tsx";
+import { AnswerChart } from "./AnswerChart.tsx";
+import { callIdsOf, chartOf } from "./charts.ts";
 import { uncheckedIn } from "./figure-marks.ts";
 import { loadChatData } from "./chat-data.ts";
 import { openChat, type OpenedChat } from "./chat-saver.ts";
@@ -242,7 +244,7 @@ const TROUBLE = {
 } as const;
 
 function Conversation({ conversation }: { conversation: OpenConversation }) {
-  const { chat, stopped, marks } = conversation;
+  const { chat, stopped, marks, charts, drawn } = conversation;
   const { messages, status, error, regenerate } = useChat({ chat });
   const { chatId, trouble } = useSyncExternalStore(
     conversation.subscribe,
@@ -358,6 +360,11 @@ function Conversation({ conversation }: { conversation: OpenConversation }) {
         const text = textOf(message);
         const working =
           isLast && answering && done === steps.length && !isWriting(message);
+        // Under a finished answer: kept with it, or drawn by its tools now.
+        const chart =
+          text && !(isLast && answering)
+            ? (charts.get(message.id) ?? chartOf(callIdsOf(message), drawn))
+            : undefined;
         return (
           <AssistantMessage key={message.id}>
             {steps.length > 0 && <ToolSteps steps={steps} done={done} />}
@@ -373,6 +380,7 @@ function Conversation({ conversation }: { conversation: OpenConversation }) {
                 }
               />
             )}
+            {chart && <AnswerChart chart={chart} />}
             {working && <Working />}
             {stopped.has(message.id) && !(isLast && answering) && (
               <StoppedNote />

@@ -67,15 +67,22 @@ base currency at each day's rate; a day without a rate is left out.
    messages and the tools' results, never the model's own text or tool inputs.
    A figure from nowhere is refused, so an invented number cannot come back
    looking computed. It sends nothing the model did not already have.
-5. **The tools only read.** None writes to the vault or calls a route that
+5. **A chart goes to the page, never to the model.** A tool that draws one
+   (`get_portfolio`, `calc_portfolio_metrics`, `get_price_history`,
+   `simulate`, `plan_rebalance`) hands it to the page through `drew`, by the
+   call's id, beside its result: the result the model gets is the same as
+   without it. A chart holds market prices and shares only, so "Hide
+   amounts" has nothing to hide in it; an answer shows the last one its tools
+   drew (`charts.ts`).
+6. **The tools only read.** None writes to the vault or calls a route that
    changes anything.
-6. **At most six model steps a question** (`CHAT_LIMITS.maxSteps`), the same
+7. **At most six model steps a question** (`CHAT_LIMITS.maxSteps`), the same
    limit the server enforces, and no step is retried on its own.
-7. **The browser sends at most the latest 40 messages**, cut only before a
+8. **The browser sends at most the latest 40 messages**, cut only before a
    question (`history.ts`): the server refuses more, and a cut after a question
    could leave a tool's result without its call. The model gets the latest 20 of
    them ([chat-transit.md](../../../../worker/chat/docs/chat-transit.md)).
-8. **What a tool returned is never kept.** The chat is kept encrypted
+9. **What a tool returned is never kept.** The chat is kept encrypted
    ([chat-history.md](chat-history.md)) without it, and the open conversation
    leaves memory on New chat, when another chat is opened and when the vault
    locks (with the decrypted queries, `src/App.tsx`). Nothing of it is written
@@ -220,4 +227,4 @@ definition in `shared/schemas/chat-tools.ts`, its `execute` in `tools.ts`, its
 words in `step-words.ts` (saying what the AI receives), and a test of what it
 keeps back. Never send free text the person wrote other than the question.
 
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-06

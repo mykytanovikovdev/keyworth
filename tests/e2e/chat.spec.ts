@@ -487,6 +487,37 @@ test("marks a figure no tool returned, and keeps the mark with the chat @chromiu
   await expect(page.locator("main .figure-unchecked")).toHaveText(["83.35"]);
 });
 
+test("draws the answer's chart, and keeps it with the chat @chromium-only", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await openApp(page, context, baseURL);
+  await stubModel(page, [
+    { stream: WORKERS_AI_TOOL_CALL },
+    { stream: answerStream("Bitcoin is all of your portfolio.") },
+  ]);
+  await openChat(page);
+  await ask(page, "What is my portfolio made of?");
+  await expect(
+    page.getByText("Bitcoin is all of your portfolio."),
+  ).toBeVisible();
+
+  const chart = page.locator("main figure > p", {
+    hasText: "Your portfolio by coin",
+  });
+  await expect(chart).toBeVisible();
+  // The shares, never an amount: the bar's legend has a coin and a percentage.
+  await expect(page.getByRole("main").getByText("100%")).toBeVisible();
+
+  await page.getByRole("link", { name: "New chat" }).click();
+  await chatLinks(page).first().click();
+  await expect(
+    page.getByText("Bitcoin is all of your portfolio."),
+  ).toBeVisible();
+  await expect(chart).toBeVisible();
+});
+
 test("deletes a chat with Undo, and all of them in Settings @chromium-only", async ({
   page,
   context,

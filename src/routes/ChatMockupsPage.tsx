@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Answer as RealAnswer } from "../features/chat/Answer.tsx";
+import { AnswerChart } from "../features/chat/AnswerChart.tsx";
 import { answerClassName } from "../features/chat/answer-styles.ts";
 import { STARTER_QUESTIONS, useFollow } from "../features/chat/follow.ts";
 import { ChatLayout, EmptyChat } from "../features/chat/ChatLayout.tsx";
@@ -602,6 +603,100 @@ function FiguresChat() {
   );
 }
 
+const HISTORY_STEP: ToolStep = {
+  label: "Looked up price history",
+  running: "Looking up price history",
+  detail: "Market prices only. Nothing about your portfolio.",
+};
+
+const WHAT_IF_STEP: ToolStep = {
+  label: "Worked out your what-if",
+  running: "Working out your what-if",
+  detail: "Shares and changes. Amounts stayed on this device.",
+};
+
+/** A year of made-up Solana closes, every 12 days, from 140.00 to 154.49. */
+const SOLANA = Array.from({ length: 31 }, (_, index) => {
+  const day = new Date(Date.UTC(2025, 11, 6) + index * 12 * 86_400_000);
+  const turn = (index / 30) * 2 * Math.PI;
+  const wave = Math.sin(turn) * 22 - Math.sin(3 * turn) * 6;
+  return {
+    date: day.toISOString().slice(0, 10),
+    price: Math.round((140 + (14.49 * index) / 30 + wave) * 100) / 100,
+  };
+});
+
+const SHARES = [
+  { id: "btc", label: "BTC", share: 0.6593, slot: 1 as const },
+  { id: "eth", label: "ETH", share: 0.1742, slot: 2 as const },
+  { id: "ada", label: "ADA", share: 0.0871, slot: 3 as const },
+  { id: "usdc", label: "USDC", share: 0.0562, slot: 4 as const },
+  { id: "ltc", label: "LTC", share: 0.0232, slot: 5 as const },
+];
+
+const AFTER_FALL = [
+  { id: "btc", label: "BTC", share: 0.5753, slot: 1 as const },
+  { id: "eth", label: "ETH", share: 0.2171, slot: 2 as const },
+  { id: "ada", label: "ADA", share: 0.1086, slot: 3 as const },
+  { id: "usdc", label: "USDC", share: 0.07, slot: 4 as const },
+  { id: "ltc", label: "LTC", share: 0.029, slot: 5 as const },
+];
+
+/**
+ * Charts under answers (phase 6, for approval): the app's own renderer and
+ * charts, drawn from what each tool computed.
+ */
+function ChartsChat() {
+  return (
+    <MockFrame section="chat" title="Charts in answers">
+      <ChatLayout
+        onBack={() => undefined}
+        footer={
+          <Composer
+            answering={false}
+            onSend={() => undefined}
+            onStop={() => undefined}
+          />
+        }
+      >
+        <UserMessage>How did Solana do this year?</UserMessage>
+        <AssistantMessage>
+          <ToolSteps steps={[HISTORY_STEP]} done={1} />
+          <RealAnswer text="Solana rose **10.3%** over the year, from $140.00 to $154.49, with its high in March and its low in September." />
+          <AnswerChart
+            chart={{
+              kind: "price",
+              symbol: "SOL",
+              currency: "USD",
+              period: "1Y",
+              points: SOLANA,
+            }}
+          />
+        </AssistantMessage>
+        <UserMessage>Из чего состоит мой портфель?</UserMessage>
+        <AssistantMessage>
+          <ToolSteps steps={[PORTFOLIO_STEP]} done={1} />
+          <RealAnswer text="Больше всего у вас биткоина — **65,93%**, затем эфир (17,42%), Cardano (8,71%), USDC (5,62%) и Litecoin (2,32%)." />
+          <AnswerChart chart={{ kind: "shares", segments: SHARES }} />
+        </AssistantMessage>
+        <UserMessage>What if Bitcoin falls 30%?</UserMessage>
+        <AssistantMessage>
+          <ToolSteps steps={[PORTFOLIO_STEP, WHAT_IF_STEP]} done={2} />
+          <RealAnswer text="Your portfolio would be **19.78%** lower, all of it from the fall. Bitcoin's share would go from 65.93% to 57.53%, and the other coins' shares would grow." />
+          <AnswerChart
+            chart={{
+              kind: "change",
+              after: "After the what-if",
+              before: SHARES,
+              later: AFTER_FALL,
+            }}
+          />
+        </AssistantMessage>
+      </ChatLayout>
+    </MockFrame>
+  );
+}
+
 function SettingsScreen({ confirm = false }: { confirm?: boolean }) {
   const chats = useSyncExternalStore(mockChats.subscribe, mockChats.get);
   const [open, setOpen] = useState(confirm);
@@ -679,6 +774,11 @@ const SCREENS: { id: string; label: string; render: () => ReactNode }[] = [
     id: "figures",
     label: "13. Figures not in your data",
     render: () => <FiguresChat />,
+  },
+  {
+    id: "charts",
+    label: "14. Charts in answers",
+    render: () => <ChartsChat />,
   },
   {
     id: "streaming",

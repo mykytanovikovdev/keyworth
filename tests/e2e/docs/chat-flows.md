@@ -24,6 +24,9 @@ stored encrypted through the form; only the model is answered in the browser
 - **Stop and New chat:** an answer still streaming stops with "You stopped
   this answer."; New chat on the chat's own page starts over with nothing of
   the last conversation.
+- **A chart under the answer:** the model's tool call draws the shares under
+  the answer ("Your portfolio by coin", a percentage, no amount), and the chart
+  is still there when the chat is opened again, its tool's result gone.
 - **A figure from nowhere:** the model answers with a figure its tool did not
   return; it is underlined and named under the answer, and still is when the
   chat is opened again, its tool's result gone (the mark is kept).
@@ -82,4 +85,4 @@ is after a scroll use `settled`, as some engines scroll smoothly. Ask with
 a test that checks the question is gone: the empty chat shows it as a
 suggestion.
 
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-06
