@@ -17,7 +17,11 @@ app) and how each flow changes the keys on the server. Code: `vault.ts`,
 
 ## Starting
 
-`start(userId)` runs once per signed-in user and page:
+`start(userId)` runs once per signed-in user and page. The wrapped keys, this
+device's half and the first pages usually came with the page's first request
+(`GET /api/start`, asked for the session) and are held a few minutes
+(`start.ts`): `api.ts` gives each of them once from there and asks its own
+route after that, so the steps below cost no trip on a fresh page.
 
 1. Not a secure context: `insecure`. Nothing else runs.
 2. A Lock whose server half could not be deleted (offline) is finished:
@@ -128,4 +132,4 @@ with the real API's rules; the same flows in real browsers are in
 - Keep `readRecords` returning damaged records instead of throwing: one bad
   record must not hide a user's other data.
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-12-06

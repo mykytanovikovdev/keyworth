@@ -21,6 +21,10 @@ this folder only starts the flow and shows its outcome.
    `/` on success or to `/sign-in?error=CODE` on refusal.
 3. Routes read `sessionQuery`: signed-in pages redirect to `/sign-in` without a
    session, and `/sign-in` redirects to `/` with one (`src/routes/router.tsx`).
+   A page's first read is `GET /api/start`, which brings the keys, this
+   device's half and the first encrypted pages along (held for the vault,
+   `src/vault/start.ts`); later reads ask the auth library's session route.
+   The session holds only the user's id, name and email.
 4. Before signing out, chats whose Undo is still open are deleted: the session
    that can delete them is about to end.
 5. Sign-out and account deletion set the cached session to `null` before

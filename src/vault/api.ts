@@ -7,6 +7,7 @@ import type {
   RecoverySlotJson,
 } from "../../shared/schemas/keys.ts";
 import type { MeJson } from "../../shared/schemas/me.ts";
+import { takeDevice, takeKeys, takePage } from "./start.ts";
 import type {
   DeleteGroup,
   RecordKind,
@@ -130,6 +131,9 @@ export const httpApi: VaultApi = {
     return json<MeJson>(await request("GET", "/api/me"));
   },
   async keys() {
+    // The app's first request brought them: the first ask costs no trip.
+    const started = takeKeys();
+    if (started) return started.keys;
     return (await json<KeysJson>(await request("GET", "/api/keys"))).keys;
   },
   async setUpKeys(body) {
@@ -145,6 +149,8 @@ export const httpApi: VaultApi = {
     await request("POST", "/api/keys/device", slot);
   },
   async deviceSlot() {
+    const started = takeDevice();
+    if (started) return started.slot;
     return (await json<DeviceJson>(await request("GET", "/api/keys/device")))
       .slot;
   },
@@ -157,9 +163,11 @@ export const httpApi: VaultApi = {
     do {
       const params = new URLSearchParams({ kind });
       if (after) params.set("after", after);
-      const page: VaultPageJson = await json<VaultPageJson>(
-        await request("GET", `/api/vault?${params.toString()}`),
-      );
+      const page: VaultPageJson =
+        (after === null ? takePage(kind) : undefined) ??
+        (await json<VaultPageJson>(
+          await request("GET", `/api/vault?${params.toString()}`),
+        ));
       records.push(...page.records);
       // A server that repeats its cursor would keep this loop going forever.
       if (page.next !== null && page.next === after) {
