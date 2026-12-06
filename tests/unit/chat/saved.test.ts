@@ -172,6 +172,25 @@ describe("keeping and reading back", () => {
     expect(fromSaved(toSaved(messages)).marks.get("a1")).toEqual([]);
   });
 
+  it("keeps an answer's chart, and gives it back", () => {
+    const chart = {
+      kind: "shares" as const,
+      segments: [
+        { id: "crypto:bitcoin", label: "BTC", share: 1, slot: 1 as const },
+      ],
+    };
+    const saved = toSaved(
+      messages,
+      new Set(),
+      new Map(),
+      new Map([["a1", chart]]),
+    );
+    expect(saved[1]).toMatchObject({ id: "a1", chart });
+    expect(chatMessagesSchema.parse({ v: 1, messages: saved })).toBeTruthy();
+    expect(fromSaved(saved).charts.get("a1")).toEqual(chart);
+    expect(fromSaved(toSaved(messages)).charts.size).toBe(0);
+  });
+
   it("gives back messages the AI SDK sends to the model, with no old figures", async () => {
     const { messages: back } = fromSaved(toSaved(messages));
 

@@ -73,7 +73,7 @@ Covered now:
   in the tool's result on the wire, even when the model asks for one the
   question did not; the working line and following the answer; Stop, New chat,
   refusals, today's limit, a kept question without an answer, a figure no tool
-  returned marked and kept; chats kept through a Lock and continued without the
+  returned marked and kept; the answer's chart drawn and kept; chats kept through a Lock and continued without the
   old figures, deleted with Undo and all at once; 320 px and axe in both themes.
   What it proves:
   [docs/chat-flows.md](docs/chat-flows.md).

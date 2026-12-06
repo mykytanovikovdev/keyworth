@@ -52,6 +52,9 @@ A chat is two records, each its own envelope:
    the figures no tool returned are found when the answer ends
    (`figure-marks.ts`) and kept with it as `unchecked`; an answer kept before
    that has none, and is never checked against the notes in place of results.
+   The chart under an answer is kept the same way (`chart`): market prices or
+   shares as drawn when it ended, never an amount, and its caption says the
+   dates it covers.
 2. **Only whole things are kept:** a call without a result, or an answer with
    nothing in it, is left out, so a kept chat is always one the AI SDK takes.
 3. **Every record is encrypted before it leaves the browser**, as the kind it
@@ -128,4 +131,4 @@ returned. A new tool needs nothing here: its
 calls are kept by name and input, and dropped when read if the input no longer
 fits. Never change a shape in place: an older chat must still open.
 
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-06

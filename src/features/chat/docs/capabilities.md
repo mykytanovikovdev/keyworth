@@ -69,6 +69,11 @@ Status: **now** answers as described; **weak** answers, with known failures;
 | 18  | The app                     | "Who can see my data?", "Как добавить сделку?"                      | Short facts in the prompt: what is encrypted, what reaches the model, where transactions are changed                                                                                                     | now                                                                                                  |
 | 19  | Not about money and markets | "What's the weather?", "Write me a poem"                            | One sentence: what the assistant helps with, and a question it can answer                                                                                                                                | now                                                                                                  |
 
+An answer about a coin's prices, the portfolio's shares, a what-if or a
+target the user set has a chart under it: the coin's prices over the period,
+the shares by coin, or the shares now and after. One chart an answer, from the
+last tool that drew one; the same charts and colors as the portfolio page.
+
 ## Rules every answer keeps
 
 1. **The model does not compute.** Every figure comes from a tool's result,
@@ -111,4 +116,4 @@ needs data, a tool that computes it in code with its own test. Moving the line
 above needs the owner's decision and a check against the usage policy and the
 rules it cites.
 
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-06

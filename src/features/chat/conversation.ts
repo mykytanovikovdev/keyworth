@@ -14,6 +14,7 @@ import { ChatSaver, type SaveResult } from "./chat-saver.ts";
 import { chatSession } from "./chat-session.ts";
 import type { ChatEntry, VaultAccess } from "./chats.ts";
 import { chatDeletes } from "./deleting.ts";
+import { type AnswerChartData, callIdsOf, chartOf } from "./charts.ts";
 import { uncheckedIn } from "./figure-marks.ts";
 import { failureCode } from "./refusals.ts";
 import { fromSaved, questionsOf, toSaved } from "./saved.ts";
@@ -60,6 +61,10 @@ export interface Conversation {
   stopped: Set<string>;
   /** Each finished answer's figures from nowhere, by its id. */
   marks: Map<string, string[]>;
+  /** Each finished answer's chart, by its id (charts.ts). */
+  charts: Map<string, AnswerChartData>;
+  /** The charts the tools drew, by call id, for the answer still running. */
+  drawn: Map<string, AnswerChartData>;
   /** Whether the address is already this chat's own, and telling it so. */
   isPlaced: () => boolean;
   place: () => void;
@@ -125,12 +130,17 @@ export function startConversation({
 }: Start): Conversation {
   // Another was open: what it has written so far is kept, the rest is not asked.
   void current?.chat.stop();
+  const drawn = new Map<string, AnswerChartData>();
   const agent = chatAgent(
     model,
-    chatTools(load, () => amountsAsked(chat.messages)),
+    chatTools(
+      load,
+      () => amountsAsked(chat.messages),
+      (toolCallId, chart) => drawn.set(toolCallId, chart),
+    ),
   );
   const before = fromSaved(opened?.messages ?? []);
-  const { stopped, marks } = before;
+  const { stopped, marks, charts } = before;
   const saver = new ChatSaver(access, opened);
   const listeners = new Set<() => void>();
   let placed = opened !== undefined;
@@ -139,13 +149,14 @@ export function startConversation({
   const keep = async (messages: readonly ChatUIMessage[]) => {
     // A new chat must not go with "Delete all chats" still waiting.
     if (!saver.chat) await chatDeletes.flush();
-    const result = await saver.save(toSaved(messages, stopped, marks));
+    const result = await saver.save(toSaved(messages, stopped, marks, charts));
     if (result.state === "saved") {
       onSaved(result.chat);
       // Another device's turns: shown once nothing is being written here.
       if (result.merged && chat.status === "ready") {
         const merged = fromSaved(result.merged);
         for (const [id, figures] of merged.marks) marks.set(id, figures);
+        for (const [id, chart] of merged.charts) charts.set(id, chart);
         chat.messages = merged.messages;
       }
     }
@@ -162,6 +173,8 @@ export function startConversation({
     onFinish: ({ messages, message, isAbort }) => {
       if (isAbort) stopped.add(message.id);
       marks.set(message.id, uncheckedIn(messages, message.id));
+      const chart = chartOf(callIdsOf(message), drawn);
+      if (chart) charts.set(message.id, chart);
       void keep(messages);
     },
   });
@@ -174,6 +187,8 @@ export function startConversation({
     saver,
     stopped,
     marks,
+    charts,
+    drawn,
     isPlaced: () => placed,
     place: () => {
       placed = true;

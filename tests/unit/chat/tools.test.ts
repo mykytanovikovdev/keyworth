@@ -491,6 +491,82 @@ describe("calc_portfolio_metrics", () => {
   });
 });
 
+describe("the charts the tools draw", () => {
+  const drawing = () => {
+    const drawn = new Map<string, unknown>();
+    const drawer = chatTools(
+      () => Promise.resolve(fakeData(RECORDS, MARKETS)),
+      () => true,
+      (id, chart) => drawn.set(id, chart),
+    );
+    return { drawn, drawer };
+  };
+
+  it("draws the shares, a coin's prices, and the shares now and after", async () => {
+    const { drawn, drawer } = drawing();
+    await run(drawer.get_portfolio.execute, { period: "1M" });
+    expect(drawn.get("call-1")).toEqual({
+      kind: "shares",
+      segments: [
+        {
+          id: "crypto:bitcoin",
+          label: "BIT",
+          share: expect.closeTo(0.7767, 3) as number,
+          slot: 1,
+        },
+        {
+          id: "crypto:ethereum",
+          label: "ETH",
+          share: expect.closeTo(0.2233, 3) as number,
+          slot: 2,
+        },
+      ],
+    });
+
+    const history = await run(drawer.get_price_history.execute, {
+      assetId: "crypto:bitcoin",
+      period: "1M",
+    });
+    expect(drawn.get("call-1")).toMatchObject({
+      kind: "price",
+      symbol: "BIT",
+      currency: "USD",
+      period: "1M",
+    });
+    // The points drawn are the ones the model got.
+    expect(
+      (drawn.get("call-1") as { points: { price: number }[] }).points.map(
+        ({ price }) => String(price),
+      ),
+    ).toEqual(
+      (history as { points: { price: string }[] }).points.map(
+        ({ price }) => price,
+      ),
+    );
+
+    await run(
+      drawer.simulate.execute,
+      { prices: [{ assetId: "crypto:bitcoin", change: -0.3 }] },
+      [{ role: "user", content: "What if Bitcoin falls 30%?" }],
+    );
+    expect(drawn.get("call-1")).toMatchObject({
+      kind: "change",
+      after: "After the what-if",
+      later: [
+        { id: "crypto:bitcoin", share: 0.7089, slot: 1 },
+        { id: "crypto:ethereum", share: 0.2911, slot: 2 },
+      ],
+    });
+  });
+
+  it("sends the model nothing of a chart", async () => {
+    const { drawer } = drawing();
+    const result = await run(drawer.get_portfolio.execute, { period: "1M" });
+    expect(keysOf(result)).not.toContain("slot");
+    expect(keysOf(result)).not.toContain("segments");
+  });
+});
+
 describe("get_coin_result", () => {
   it("gives a held coin's whole result as shares of what was put in", async () => {
     // Ethereum: 12,002.50 put in; 299.375 made on the one sold, 721.875

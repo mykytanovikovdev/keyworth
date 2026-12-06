@@ -238,6 +238,13 @@ figure, its text unchanged, and a muted `text-xs` line under the answer with an
 `Info` icon in `warning` that names the figures. No tooltip: a phone has no
 hover, and the line says it all.
 
+**A chart under a chat answer** (approved 2026-12-06,
+`/design/chat?screen=charts`): `ValueChart` (180 px high) or `AllocationBar`
+in a `figure`, under a muted `text-sm` caption that says what and when ("SOL
+in USD, Dec 6, 2025 to Dec 1, 2026", "Your portfolio by coin"); a what-if or a
+target is two bars, "Now" and the state after. A coin keeps its portfolio
+page color.
+
 **Charts are our own SVG**, not a charting library (lightweight-charts and
 Recharts were in the first plan). Two charts need little: a line with a fill
 and a crosshair, and a stacked bar. Our own keeps the bundle small, uses the

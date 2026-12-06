@@ -62,7 +62,7 @@ export function ToolSteps({ steps, done }: ToolStepsProps) {
         onPress={() => {
           setOpen(!open);
         }}
-        className="-ml-1 inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-fg-muted transition-colors duration-(--kw-duration-fast) data-hovered:text-fg"
+        className="-ml-1 inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-fg-muted transition-colors duration-(--kw-duration-fast) data-hovered:text-fg"
       >
         {running ? (
           <LoaderCircle

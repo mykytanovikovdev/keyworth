@@ -36,6 +36,12 @@ import { firstDaysOf } from "../portfolio/inputs.ts";
 import { type Period, periodStart } from "../portfolio/summary.ts";
 import { searchCoins } from "../transactions/market.ts";
 import type { ChatData } from "./chat-data.ts";
+import {
+  type AnswerChartData,
+  laterSegments,
+  segmentsOf,
+  slotsOf,
+} from "./charts.ts";
 import { isSeen, numbersSeen, userText } from "./figures.ts";
 
 /*
@@ -207,7 +213,39 @@ export function chatTools(
   load: () => Promise<ChatData>,
   /** Whether the latest question asks for amounts. */
   amountsAsked: () => boolean,
+  /**
+   * A chart for the page, beside the result: never sent to the model
+   * (charts.ts). By the call's id, so an answer shows its last one.
+   */
+  drew: (toolCallId: string, chart: AnswerChartData) => void = () => undefined,
 ) {
+  const symbolOf = (data: ChatData) => (assetId: string) =>
+    data.assetOf(assetId).symbol;
+  const drawShares = (
+    toolCallId: string,
+    data: ChatData,
+    allocation: Parameters<typeof segmentsOf>[0],
+  ) => {
+    if (allocation.length > 0) {
+      drew(toolCallId, {
+        kind: "shares",
+        segments: segmentsOf(allocation, symbolOf(data)),
+      });
+    }
+  };
+  /** Draws the points the model gets, and passes them on unchanged. */
+  const drawPrices = <P extends { date: string; price: string | null }>(
+    toolCallId: string,
+    coin: { symbol: string; currency: string; period: Period },
+    points: P[],
+  ): P[] => {
+    const known = points.flatMap(({ date, price: value }) =>
+      value === null ? [] : [{ date, price: Number(value) }],
+    );
+    if (known.length > 1)
+      drew(toolCallId, { kind: "price", ...coin, points: known });
+    return points;
+  };
   return {
     search_asset: tool({
       ...CHAT_TOOLS.search_asset,
@@ -223,13 +261,17 @@ export function chatTools(
 
     get_portfolio: tool({
       ...CHAT_TOOLS.get_portfolio,
-      execute: async ({ period = "1M", includeAmounts: wanted = false }) => {
+      execute: async (
+        { period = "1M", includeAmounts: wanted = false },
+        { toolCallId },
+      ) => {
         const includeAmounts = wanted && amountsAsked();
         const data = await load();
         if (data.records.length === 0) {
           return { holdings: [], note: "The user has no transactions yet." };
         }
         const summary = await data.summary(period);
+        drawShares(toolCallId, data, summary.allocation);
         const holdings = await Promise.all(
           summary.holdings.map(async (holding) => {
             const { symbol, name } = data.assetOf(holding.assetId);
@@ -367,7 +409,7 @@ export function chatTools(
 
     get_price_history: tool({
       ...CHAT_TOOLS.get_price_history,
-      execute: async ({ assetId, period }) => {
+      execute: async ({ assetId, period }, { toolCallId }) => {
         const data = await load();
         const points = await pricesFrom(
           data,
@@ -388,8 +430,13 @@ export function chatTools(
           change: ratio(changeOf(points)),
           high: price(points[values.indexOf(Math.max(...values))]?.price),
           low: price(points[values.indexOf(Math.min(...values))]?.price),
-          points: sample(points, HISTORY_POINTS).map(
-            ({ date, price: value }) => ({ date, price: price(value) }),
+          points: drawPrices(
+            toolCallId,
+            { symbol, currency: data.baseCurrency, period },
+            sample(points, HISTORY_POINTS).map(({ date, price: value }) => ({
+              date,
+              price: price(value),
+            })),
           ),
         };
       },
@@ -397,12 +444,13 @@ export function chatTools(
 
     calc_portfolio_metrics: tool({
       ...CHAT_TOOLS.calc_portfolio_metrics,
-      execute: async ({ period }) => {
+      execute: async ({ period }, { toolCallId }) => {
         const data = await load();
         if (data.records.length === 0) {
           return { note: "The user has no transactions yet." };
         }
         const summary = await data.summary(period);
+        drawShares(toolCallId, data, summary.allocation);
         const holdings = await Promise.all(
           summary.holdings.map(async (holding) => ({
             id: holding.assetId,
@@ -566,7 +614,7 @@ export function chatTools(
       ...CHAT_TOOLS.plan_rebalance,
       execute: async (
         { targets, restInto, includeAmounts: wanted = false },
-        { messages },
+        { messages, toolCallId },
       ) => {
         const includeAmounts = wanted && amountsAsked();
         const data = await load();
@@ -653,6 +701,19 @@ export function chatTools(
             }),
           };
         });
+        drew(toolCallId, {
+          kind: "change",
+          after: "At your target",
+          before: segmentsOf(summary.allocation, symbolOf(data)),
+          later: laterSegments(
+            coins.map(({ id, shareAfter }) => ({
+              assetId: id,
+              share: shareAfter,
+            })),
+            slotsOf(summary.allocation),
+            symbolOf(data),
+          ),
+        });
         return {
           assumes: REBALANCE_ASSUMES,
           coins,
@@ -672,7 +733,7 @@ export function chatTools(
       ...CHAT_TOOLS.simulate,
       execute: async (
         { prices, sales, purchases, includeAmounts: wanted = false },
-        { messages },
+        { messages, toolCallId },
       ) => {
         const includeAmounts = wanted && amountsAsked();
         const data = await load();
@@ -742,6 +803,19 @@ export function chatTools(
         const notHeld = (prices ?? [])
           .filter(({ assetId }) => !before.has(assetId))
           .map(({ assetId }) => data.assetOf(assetId).symbol);
+        drew(toolCallId, {
+          kind: "change",
+          after: "After the what-if",
+          before: segmentsOf(summary.allocation, symbolOf(data)),
+          later: laterSegments(
+            [...after.entries()].map(([assetId, value]) => ({
+              assetId,
+              share: shareOf(value, totalAfter),
+            })),
+            slotsOf(summary.allocation),
+            symbolOf(data),
+          ),
+        });
         return {
           assumes: SIMULATE_ASSUMES,
           valueChange: ratio(toNumber(totalAfter.div(totalBefore).minus(ONE))),
