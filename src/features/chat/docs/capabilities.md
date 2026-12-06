@@ -74,7 +74,10 @@ Status: **now** answers as described; **weak** answers, with known failures;
 1. **The model does not compute.** Every figure comes from a tool's result,
    or from the user's question; a difference, a percentage or a conversion is a
    tool call (CLAUDE.md, rule 7). The tools compute with `shared/metrics` and
-   `shared/money`.
+   `shared/money`. When the model slips, the page shows it: a figure of a
+   finished answer that no tool returned and the user did not write is
+   underlined, and a line under the answer names it ("Not found in your data").
+   Dates, years and small whole numbers are not marked.
 2. **A judgment rests on a figure and a yardstick.** "Your portfolio is highly
    concentrated" comes with the share and the limit it passed, both from a
    tool; the limits are written in the code, not chosen by the model.

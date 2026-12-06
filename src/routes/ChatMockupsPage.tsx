@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { Answer as RealAnswer } from "../features/chat/Answer.tsx";
 import { answerClassName } from "../features/chat/answer-styles.ts";
 import { STARTER_QUESTIONS, useFollow } from "../features/chat/follow.ts";
 import { ChatLayout, EmptyChat } from "../features/chat/ChatLayout.tsx";
@@ -551,6 +552,56 @@ const cutAt = (turn: Turn, words: number, ending: Ending): Played => ({
   ending,
 });
 
+const PRICES_STEP: ToolStep = {
+  label: "Looked up today's prices",
+  running: "Looking up today's prices",
+  detail: "Market prices only. Nothing about your portfolio.",
+};
+
+/**
+ * Figures the AI wrote that no tool returned (5.5, for approval): the app's
+ * own answer renderer, with the marks it adds once an answer has ended.
+ */
+function FiguresChat() {
+  return (
+    <MockFrame section="chat" title="Bitcoin and Ethereum together">
+      <ChatLayout
+        onBack={() => undefined}
+        footer={
+          <Composer
+            answering={false}
+            onSend={() => undefined}
+            onStop={() => undefined}
+          />
+        }
+      >
+        <UserMessage>
+          How much of my portfolio is Bitcoin and Ethereum?
+        </UserMessage>
+        <AssistantMessage>
+          <ToolSteps steps={[PORTFOLIO_STEP]} done={1} />
+          <RealAnswer
+            text={
+              "Bitcoin is **65.93%** of your portfolio and Ethereum **17.42%**. Together that is about 83.35% of it, so the other three coins hold the rest."
+            }
+            unchecked={["83.35"]}
+          />
+        </AssistantMessage>
+        <UserMessage>Во сколько раз биткоин дороже лайткоина?</UserMessage>
+        <AssistantMessage>
+          <ToolSteps steps={[PRICES_STEP]} done={1} />
+          <RealAnswer
+            text={
+              "Сейчас биткоин стоит $88 000, а лайткоин — $62. Биткоин дороже примерно в 1 419 раз, а лайткоин дешевле на 99,9%."
+            }
+            unchecked={["1 419", "99,9"]}
+          />
+        </AssistantMessage>
+      </ChatLayout>
+    </MockFrame>
+  );
+}
+
 function SettingsScreen({ confirm = false }: { confirm?: boolean }) {
   const chats = useSyncExternalStore(mockChats.subscribe, mockChats.get);
   const [open, setOpen] = useState(confirm);
@@ -624,6 +675,11 @@ const SCREENS: { id: string; label: string; render: () => ReactNode }[] = [
   { id: "c1", label: "2. An answer", render: () => <OpenChat id="c1" /> },
   { id: "c2", label: "3. A table", render: () => <OpenChat id="c2" /> },
   { id: "c3", label: "4. In Russian", render: () => <OpenChat id="c3" /> },
+  {
+    id: "figures",
+    label: "13. Figures not in your data",
+    render: () => <FiguresChat />,
+  },
   {
     id: "streaming",
     label: "5. Answering (plays)",

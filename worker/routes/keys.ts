@@ -50,9 +50,11 @@ const wrapped = (row: { iv: Uint8Array; wrappedKey: Uint8Array }) => ({
 });
 
 /** `{ keys: null }` before setup; otherwise both slots and the check value. */
-keys.get("/", async (c) => {
-  const db = c.get("db");
-  const userId = c.get("user").id;
+/** The user's wrapped keys and check value, or null before they are set up. */
+export async function readKeys(
+  db: AppEnv["Variables"]["db"],
+  userId: string,
+): Promise<KeysJson["keys"]> {
   // One query, so one connection: two queries at once would each open their
   // own, and every connection costs a handshake with the database.
   const rows = await db
@@ -64,30 +66,30 @@ keys.get("/", async (c) => {
   const passphrase = slot("passphrase")?.slot;
   const recovery = slot("recovery")?.slot;
   const check = rows[0]?.check;
-  if (!passphrase?.kdf || !recovery || !check) {
-    return c.json<KeysJson>({ keys: null });
-  }
-  return c.json<KeysJson>({
-    keys: {
-      passphrase: {
-        v: 1,
-        kdf: passphrase.kdf,
-        salt: encodeBase64url(passphrase.salt),
-        ...wrapped(passphrase),
-      },
-      recovery: {
-        v: 1,
-        salt: encodeBase64url(recovery.salt),
-        ...wrapped(recovery),
-      },
-      check: {
-        v: 1,
-        iv: encodeBase64url(check.iv),
-        tag: encodeBase64url(check.tag),
-      },
+  if (!passphrase?.kdf || !recovery || !check) return null;
+  return {
+    passphrase: {
+      v: 1,
+      kdf: passphrase.kdf,
+      salt: encodeBase64url(passphrase.salt),
+      ...wrapped(passphrase),
     },
-  });
-});
+    recovery: {
+      v: 1,
+      salt: encodeBase64url(recovery.salt),
+      ...wrapped(recovery),
+    },
+    check: {
+      v: 1,
+      iv: encodeBase64url(check.iv),
+      tag: encodeBase64url(check.tag),
+    },
+  };
+}
+
+keys.get("/", async (c) =>
+  c.json<KeysJson>({ keys: await readKeys(c.get("db"), c.get("user").id) }),
+);
 
 /**
  * First setup: the check value and both slots in one transaction, so a user
@@ -286,12 +288,16 @@ keys.post("/device", limitWrites, smallBody, async (c) => {
  * normal answer at every start, not an error (a 404 would be logged in the
  * browser's console each time).
  */
-keys.get("/device", async (c) => {
+/**
+ * This session's half of "Remember this device", when the request carries the
+ * device cookie that goes with it and it is not too old; otherwise null.
+ */
+export async function readDeviceSlot(
+  c: Context<AppEnv>,
+): Promise<DeviceJson["slot"]> {
   const token = getCookie(c, DEVICE_COOKIE, deviceCookie(c.env).prefix);
   const tokenBytes = token ? decodeBase64url(token) : null;
-  if (tokenBytes?.length !== TOKEN_BYTES) {
-    return c.json<DeviceJson>({ slot: null });
-  }
+  if (tokenBytes?.length !== TOKEN_BYTES) return null;
   const [row] = await c
     .get("db")
     .select({ iv: deviceUnlocks.iv, wrappedKey: deviceUnlocks.wrappedKey })
@@ -308,8 +314,12 @@ keys.get("/device", async (c) => {
       ),
     )
     .limit(1);
-  return c.json<DeviceJson>({ slot: row ? wrapped(row) : null });
-});
+  return row ? wrapped(row) : null;
+}
+
+keys.get("/device", async (c) =>
+  c.json<DeviceJson>({ slot: await readDeviceSlot(c) }),
+);
 
 /** Lock, or "forget this device": the session itself stays signed in. */
 keys.delete("/device", limitWrites, async (c) => {

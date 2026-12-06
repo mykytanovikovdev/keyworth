@@ -34,6 +34,7 @@ question ─► Chat (@ai-sdk/react) ─► DirectChatTransport ─► ToolLoopA
 | `chat-session.ts`            | When the conversation starts over (New chat, locking), without loading the AI SDK                                         |
 | `tools.ts`                   | The twelve read-only tools, on the data `chat-data.ts` loads; amounts only when the question asks                         |
 | `figures.ts`                 | Which numbers a conversation holds (questions, tool results): `calculate` computes only with these                        |
+| `figure-marks.ts`            | Figures of a finished answer no tool returned: found, kept with the answer, underlined with a line under it               |
 | `amounts.ts`                 | Whether a question asks for amounts: the browser decides, not the model                                                   |
 | `chat-data.ts`               | The transactions, settings and market data through the pages' own queries and cache                                       |
 | `history.ts`                 | The latest messages within the server's limit, cut only before a question                                                 |

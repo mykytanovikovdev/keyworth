@@ -89,6 +89,16 @@ another.
 Their own rate limit (60 a minute) leaves single writes untouched during an
 import.
 
+**The app's start** (`GET /api/start`) is registered before the session check:
+signed out it answers `{ session: null }` with 200, as the auth library's
+session route does, and nothing else. Signed in, it reads only what the routes
+it stands for read, by the same functions and under the same rules: the user's
+own keys, this session's device half only with the device cookie, and the
+first page of transactions, settings and chats (never a chat's messages), each
+page as `GET /api/vault` sizes it. A session close to its end is extended and
+its cookie passed on, as by the auth library's route. `Cache-Control:
+no-store`, as every API answer.
+
 **One record** (`GET /api/vault/:id`) reads the messages of one chat without the
 others: it is the same query shape as a page, scoped by owner and id, and any
 record that is not the user's is `not_found`, like one that does not exist.
@@ -151,4 +161,4 @@ A new route gets `rateLimit()` and `maxBody()` on writes, a schema from
 `shared/schemas`, queries scoped by `c.get("user").id`, and tests for each
 refusal and for another user's attempt — in the same commit.
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-12-06

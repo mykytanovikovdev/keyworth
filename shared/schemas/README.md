@@ -29,6 +29,7 @@ lengths, so a malformed value is rejected before anything decodes it.
 | `conversation.ts` | The plaintext inside a `conversation` record: a kept chat in the menu's list; in the first load, so a file of its own                               |
 | `chat-history.ts` | The plaintext inside a `message` record: every message of a kept chat, without what the tools returned                                              |
 | `settings.ts`     | The plaintext inside a `settings` record (base currency); loose, so newer fields survive an older tab's save                                        |
+| `start.ts`        | `GET /api/start`: the session's user and, with keys, the wrapped keys, this device's half and the first page of each kind the first screens read    |
 
 The envelope schema accepts only what `src/crypto/envelope.ts` can produce: a
 12-byte IV and a ciphertext whose length is one padding bucket (256 bytes to

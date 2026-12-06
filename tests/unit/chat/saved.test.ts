@@ -154,6 +154,24 @@ describe("keeping and reading back", () => {
     expect(fromSaved(toSaved(messages)).stopped.size).toBe(0);
   });
 
+  it("keeps an answer's figures from nowhere, and reads none into an old one", () => {
+    const marks = new Map([["a1", ["83.35"]]]);
+    const [, saved] = toSaved(messages, new Set(), marks);
+    expect(saved).toMatchObject({ id: "a1", unchecked: ["83.35"] });
+    expect(
+      chatMessagesSchema.parse({
+        v: 1,
+        messages: toSaved(messages, new Set(), marks),
+      }),
+    ).toBeTruthy();
+    expect(
+      fromSaved(toSaved(messages, new Set(), marks)).marks.get("a1"),
+    ).toEqual(["83.35"]);
+    // Kept before marks were: none, and never found again from an omitted result.
+    expect(toSaved(messages)[1]).not.toHaveProperty("unchecked");
+    expect(fromSaved(toSaved(messages)).marks.get("a1")).toEqual([]);
+  });
+
   it("gives back messages the AI SDK sends to the model, with no old figures", async () => {
     const { messages: back } = fromSaved(toSaved(messages));
 

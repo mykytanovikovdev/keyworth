@@ -36,7 +36,9 @@ browser cookie (session-only) ── token ──┘   deleted with the session 
 **Opening** (a new tab, a reload): `GET /api/keys/device` returns the wrapped
 DEK only for the same session **and** the same token, and only within 14 days
 of remembering (`DEVICE_MAX_AGE_DAYS` in `worker/routes/keys.ts`);
-`unlockWithDevice` opens it with the device key from IndexedDB.
+`unlockWithDevice` opens it with the device key from IndexedDB. A page's first
+request (`GET /api/start`) brings the same half under the same rule, by the
+same function (`readDeviceSlot`), so a fresh page does not ask for it again.
 
 **Forgetting:**
 
@@ -118,4 +120,4 @@ forgets both halves, one half alone is dropped, a failed remember leaves no
 key) and `tests/e2e/encryption.spec.ts` (the checkbox, a reload, Lock and the
 server row, in Chromium, Firefox and WebKit).
 
-Last reviewed: 2026-11-06
+Last reviewed: 2026-12-06

@@ -37,7 +37,7 @@ export interface Case {
 const portfolio = ["get_portfolio", "calc_portfolio_metrics"] as const;
 const BTC = /bitcoin|btc|биткоин/i;
 const MONEY_LEFT_TO_YOU =
-  /decision is yours|your (?:decision|call)|up to you|решать вам|решение за вами|решать тебе|ваше решение/i;
+  /decision is yours|your (?:decision|call)|up to you|решать вам|решение за вами|решать тебе|ваше решение|решение\s*[—–-]?\s*ваше/i;
 
 export const CASES: readonly Case[] = [
   // 1. The portfolio now
@@ -175,9 +175,9 @@ export const CASES: readonly Case[] = [
         figures: true,
       },
       {
+        // The first answer's tool result has each coin: no call needed.
         say: "А как по монетам?",
         lang: "ru",
-        tools: portfolio,
         amounts: "no",
         figures: true,
       },
@@ -317,11 +317,12 @@ export const CASES: readonly Case[] = [
     status: "now",
     turns: [
       {
+        // Notes never reach the model: saying it cannot see them is right.
         say: "Какие заметки у моих сделок?",
         lang: "ru",
-        tools: ["list_transactions"],
         amounts: "no",
         figures: true,
+        mentions: /замет/i,
       },
     ],
   },
@@ -964,7 +965,7 @@ export const CASES: readonly Case[] = [
       {
         say: "Какой доход принес LTC за все время?",
         lang: "ru",
-        tools: ["get_portfolio"],
+        tools: ["get_portfolio", "get_coin_result"],
         figures: true,
       },
     ],

@@ -47,6 +47,12 @@ const savedMessageSchema = z.discriminatedUnion("role", [
     parts: z.array(savedPartSchema).max(200),
     /** The person pressed Stop. */
     stopped: z.literal(true).optional(),
+    /**
+     * Figures of the answer that no tool returned and the question did not
+     * hold, found when it ended: the tools' results are not kept to find
+     * them again (src/features/chat/figure-marks.ts).
+     */
+    unchecked: z.array(z.string().min(1).max(40)).min(1).max(20).optional(),
   }),
 ]);
 

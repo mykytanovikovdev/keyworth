@@ -10,6 +10,7 @@ import type { AppEnv } from "./env.ts";
 import { freshForSeconds, requireSameOrigin } from "./limits.ts";
 import { keys } from "./routes/keys.ts";
 import { assets, market } from "./routes/market.ts";
+import { start } from "./routes/start.ts";
 import { vault } from "./routes/vault.ts";
 import { securityHeaders } from "./security-headers.ts";
 
@@ -30,6 +31,10 @@ api.use("*", async (c, next) => {
 
 // Sign-in, the OAuth callback, sign-out, session and account deletion.
 api.on(["GET", "POST"], "/auth/*", (c) => c.get("auth").handler(c.req.raw));
+
+// The app's first request: the session, or null when signed out, so it is
+// registered before the check below (routes/start.ts).
+api.get("/start", start);
 
 /**
  * Deny by default: every route registered after this needs a session. The user

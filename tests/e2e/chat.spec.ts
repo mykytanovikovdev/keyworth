@@ -457,6 +457,36 @@ test("says when a kept question has no answer, and asks it again @chromium-only"
   ).toHaveCount(1);
 });
 
+test("marks a figure no tool returned, and keeps the mark with the chat @chromium-only", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await openApp(page, context, baseURL);
+  await stubModel(page, [
+    { stream: WORKERS_AI_TOOL_CALL },
+    {
+      stream: answerStream(
+        "Bitcoin is all of it, up about 83.35% since you bought.",
+      ),
+    },
+  ]);
+  await openChat(page);
+  await ask(page, "How did my portfolio do this month?");
+
+  const note = page.getByText(
+    "Not found in your data: 83.35. The AI wrote it itself, so check before you rely on it.",
+  );
+  await expect(note).toBeVisible();
+  await expect(page.locator("main .figure-unchecked")).toHaveText(["83.35"]);
+
+  // Read back without the tool's result: the mark was kept with the answer.
+  await page.getByRole("link", { name: "New chat" }).click();
+  await chatLinks(page).first().click();
+  await expect(note).toBeVisible();
+  await expect(page.locator("main .figure-unchecked")).toHaveText(["83.35"]);
+});
+
 test("deletes a chat with Undo, and all of them in Settings @chromium-only", async ({
   page,
   context,

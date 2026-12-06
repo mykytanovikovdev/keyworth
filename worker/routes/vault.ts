@@ -124,6 +124,57 @@ vault.get("/", async (c) => {
 });
 
 /**
+ * The first page of each of these kinds, as `GET /` would give it for each
+ * kind alone, in one statement: the same window, one per kind. A page's
+ * `next` goes on with `GET /?kind=…&after=…`. For `GET /api/start`.
+ */
+export async function readFirstPages<K extends RecordKind>(
+  db: Database,
+  userId: string,
+  kinds: readonly K[],
+): Promise<Record<K, VaultPageJson>> {
+  const position = sql`(extract(epoch from created_at) * 1000000)::bigint`;
+  const result = await db.execute<PageRow>(sql`
+    select id, kind, revision,
+           ${base64url("iv")} as iv, ${base64url("ciphertext")} as ciphertext,
+           to_char(updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+             as updated_at,
+           position::text, has_more
+    from (
+      select id, kind, revision, iv, ciphertext, updated_at, created_at,
+             ${position} as position,
+             sum(octet_length(ciphertext)) over w - octet_length(ciphertext)
+               as bytes_before,
+             row_number() over w as row_number,
+             lead(id) over w is not null as has_more
+        from vault_records
+       where user_id = ${userId}
+         and kind in (${sql.join(
+           kinds.map((kind) => sql`${kind}`),
+           sql`, `,
+         )})
+      window w as (partition by kind order by created_at, id)
+    ) page
+    where bytes_before < ${VAULT_PAGE.maxBytes}
+      and row_number <= ${VAULT_PAGE.maxRecords}
+    order by kind, created_at, id`);
+  const pages = Object.fromEntries(
+    kinds.map((kind) => {
+      const rows = result.rows.filter((row) => row.kind === kind);
+      const last = rows.at(-1);
+      return [
+        kind,
+        {
+          records: rows.map(recordJson),
+          next: last?.has_more ? `${last.position}_${last.id}` : null,
+        },
+      ];
+    }),
+  );
+  return pages as Record<K, VaultPageJson>;
+}
+
+/**
  * One of the user's records, whatever its kind: a chat's messages are read only
  * when that chat is opened.
  */

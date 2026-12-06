@@ -38,6 +38,8 @@ Inside the Worker:
 ```
 /api/health      public, never touches the database
 /api/auth/*      Better Auth: Google sign-in and callback, session, sign-out, account deletion
+/api/start       the app's first request: the session (or null), the wrapped keys, this
+                 device's half and the first encrypted pages, in one   (routes/start.ts)
 /api/*           everything else: a valid session or 401 (deny by default), e.g. /api/me;
                  writes also need the app's own Origin (403 otherwise)
 /api/keys        wrapped data keys and remembered devices   (routes/)

@@ -153,6 +153,13 @@ uninviting, deleting and listing, as described in
   at once one record below either limit (exactly one succeeds); the write rate
   limit answers 429 with `Retry-After` (the seconds left in the window), resets
   after its window, and covers Lock (`DELETE /api/keys/device`).
+- **The app's start** (`GET /api/start`, `vault.test.ts` and `keys.test.ts`):
+  signed out, `{ session: null }` and nothing else; a user without keys gets
+  only the user; with keys, the same keys as `GET /api/keys`, the same first
+  page of each kind as `GET /api/vault?kind=…`, nobody else's record and no
+  chat's messages; a first page's cursor goes on with the list route; the
+  device half only with its cookie, as `GET /api/keys/device`; a session close
+  to its end comes back with the cookie that extends it.
 - **One record** (`GET /api/vault/:id`): the same JSON as the list's, still
   decrypting; another user's record, or none, is `not_found`; a malformed id is
   refused, and it needs a session.
@@ -243,4 +250,4 @@ it("refuses a revision from the future", async () => {
 });
 ```
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-12-06
