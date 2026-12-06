@@ -186,6 +186,13 @@ label-based locators: they double as a basic accessibility check.
 
 ## Pitfalls
 
+- **A reload cuts off a font download, and Firefox calls it an error.** Lock
+  reloads the tab; when the Onest font is still loading, Firefox logs
+  "downloadable font: download failed" with status 2152398850
+  (`NS_BINDING_ABORTED`). `collectErrors` (`support.ts`) leaves out that one
+  status: it failed about 1 run in 8 of "Remember this device". A font that
+  really fails to load has another status and still fails the test.
+
 - A new header or CSP change must be made in `public/_headers` (or
   `worker/security-headers.ts`) **and** in the expectations here; that is
   intentional friction.

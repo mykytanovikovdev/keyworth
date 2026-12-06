@@ -22,11 +22,21 @@ export async function cspViolations(page: Page): Promise<string[]> {
   return page.evaluate(() => window.__cspViolations ?? []);
 }
 
+/**
+ * Firefox's word for a font download the page itself cut off by reloading
+ * (Lock reloads the tab): status NS_BINDING_ABORTED, 0x804B0002. A font that
+ * fails to load (404, CSP) reports another status and still counts.
+ */
+const FONT_ABORTED_BY_RELOAD =
+  /downloadable font: download failed .*status=2152398850\b/;
+
 /** Console errors and uncaught exceptions, which include CSP reports. */
 export function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`console: ${message.text()}`);
+    if (message.type() !== "error") return;
+    if (FONT_ABORTED_BY_RELOAD.test(message.text())) return;
+    errors.push(`console: ${message.text()}`);
   });
   page.on("pageerror", (error) => errors.push(`page error: ${error.message}`));
   return errors;
